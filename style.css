@@ -55,3 +55,9 @@ footer .link{color:#d9c48a}
   article img{width:100%;max-height:none}
   article h3,article p,.meta,article>a,article .row{margin-left:6px;margin-right:6px}
 }
+
+/* Laptops: a centred card that the photo fills, with no wide white sides */
+@media (min-width:601px){
+  article:has(img){max-width:520px;margin:14px auto}
+  article img{width:100%;max-height:none}
+}
