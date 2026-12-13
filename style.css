@@ -1,0 +1,26 @@
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 system-ui,sans-serif;background:#f7f5f0;color:#222}
+header{background:#243b2f;color:#fff;text-align:center;padding:32px 16px}
+h1{font:600 1.9rem/1.2 Georgia,serif;margin:4px 0 8px}
+header p{margin:0}.small{opacity:.8}
+nav{display:flex;position:sticky;top:0;background:#fff;border-bottom:1px solid #ddd}
+nav button{flex:1;border:0;background:none;padding:14px 2px;font-size:.85rem;border-bottom:3px solid transparent;border-radius:0}
+nav button.on{border-color:#243b2f;font-weight:700}
+main{max-width:720px;margin:auto;padding:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:#fff;border:1px solid #bbb;border-radius:8px;padding:9px 16px}
+.primary{background:#243b2f;border-color:#243b2f;color:#fff}
+.link{border:0;background:none;text-decoration:underline;color:#666}
+article{background:#fff;border:1px solid #e3e0d8;border-radius:12px;padding:14px;margin:14px 0;overflow-wrap:anywhere}
+article img{width:100%;border-radius:8px;display:block}
+article h3{font-family:Georgia,serif;margin:8px 0 4px}
+article p{margin:6px 0;white-space:pre-wrap}
+.meta{color:#666;font-size:.85rem}
+.row{display:flex;gap:8px;margin-top:10px}
+dialog{border:0;border-radius:14px;width:min(94vw,480px);padding:18px}
+dialog::backdrop{background:#0008}
+label{display:block;margin:10px 0}
+label input,label select,label textarea{width:100%;margin-top:4px;padding:9px;border:1px solid #bbb;border-radius:8px;background:#fff}
+.error{color:#a40000}
+footer{text-align:center;padding:24px}
+[hidden]{display:none!important}

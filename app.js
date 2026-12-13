@@ -1,0 +1,195 @@
+(() => {
+  const $ = id => document.getElementById(id);
+  const SECTIONS = {
+    home:     { intro: "Stories about their life: where they were born, their work, their faith, what they taught us.", add: "Add a story", title: "Title (optional)", body: "The story" },
+    programme: { intro: "Order of service, 27 December 2026.", add: "Add the order of service", title: "Heading, e.g. Order of Service", body: "Times and activities, one per line" },
+    gallery:  { intro: "Family photos, old and new. Please say who is in the photo and the year, if you know.", add: "Add a photo", title: "Year or occasion (optional)", body: "Who is in the photo?" },
+    family:   { intro: "Children, grandchildren and great-grandchildren. Add your household.", add: "Add family members", title: "Household, e.g. Family of ...", body: "Names and how they are related" },
+    tributes: { intro: "Your messages and memories of Mikael and Magdalena.", add: "Add a tribute", title: "Title (optional)", body: "Your message" }
+  };
+  let section = "home", editing = null, userId = null, isAdmin = false, isFamily = false, loadNo = 0;
+
+  const say = text => { $("status").textContent = text; };
+  const cfg = window.CONFIG;
+  if (!window.supabase) return say("Could not load. Check your internet and refresh.");
+  if (!cfg.SUPABASE_URL.startsWith("http")) return say("Setup needed: add your Supabase URL and key in config.js.");
+  const db = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_KEY);
+
+  const el = (tag, text, cls) => {
+    const e = document.createElement(tag);
+    if (text) e.textContent = text;   // textContent: posts can never run as code
+    if (cls) e.className = cls;
+    return e;
+  };
+  const photoUrl = path => db.storage.from("photos").getPublicUrl(path).data.publicUrl;
+
+  async function whoAmI() {
+    const { data } = await db.auth.getSession();
+    userId = data.session?.user.id ?? null;
+    isAdmin = isFamily = false;
+    if (userId) {
+      isAdmin = (await db.rpc("is_admin")).data === true;
+      isFamily = (await db.rpc("is_family")).data === true;
+    }
+    $("adminBtn").textContent = isAdmin ? "Sign out (admin)" : "Admin sign in";
+  }
+
+  async function load() {
+    const mine = ++loadNo;
+    const s = SECTIONS[section];
+    $("intro").textContent = s.intro;
+    $("addBtn").textContent = "+ " + s.add;
+    document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.s === section));
+    $("list").replaceChildren();
+    say("Loading…");
+    const { data, error } = await db.from("posts").select("*").eq("section", section).order("created_at", { ascending: section === "programme" });
+    if (mine !== loadNo) return;   // another tab was opened meanwhile
+    if (error) return say("Could not load posts. Check your internet and refresh.");
+    say(data.length ? "" : "Nothing here yet. Be the first to add.");
+    $("list").replaceChildren(...data.map(card));
+  }
+
+  function card(p) {
+    const a = el("article");
+    if (p.image_path) {
+      const img = el("img");
+      img.src = photoUrl(p.image_path);
+      img.alt = p.body || p.title || "Family photo";
+      img.loading = "lazy";
+      a.append(img);
+    }
+    if (p.title) a.append(el("h3", p.title));
+    if (p.body) a.append(el("p", p.body));
+    a.append(el("div", `Added by ${p.author_name} · ${p.language} · ${new Date(p.created_at).toLocaleDateString("en-GB")}`, "meta"));
+    // Anyone in the family can correct a post; only its owner (or admin) can delete it
+    const row = el("div", "", "row");
+    const edit = el("button", "Edit");
+    edit.onclick = () => openEditor(p);
+    row.append(edit);
+    if (p.user_id === userId || isAdmin) {
+      const del = el("button", "Delete");
+      del.onclick = () => remove(p);
+      row.append(del);
+    }
+    a.append(row);
+    return a;
+  }
+
+  async function remove(p) {
+    if (!confirm("Are you sure you want to delete this? It cannot be undone.")) return;
+    const { data, error } = await db.from("posts").delete().eq("id", p.id).select();
+    if (error || !data.length) return alert("Could not delete.");
+    if (p.image_path) await db.storage.from("photos").remove([p.image_path]);
+    load();
+  }
+
+  function openEditor(p) {
+    editing = p;
+    const f = $("postForm");
+    f.reset();
+    const s = SECTIONS[section];
+    $("formTitle").textContent = p ? "Edit" : s.add;
+    $("titleLabel").textContent = s.title;
+    $("bodyLabel").textContent = s.body;
+    $("saveBtn").textContent = p ? "Save changes" : "Send";
+    $("formError").textContent = "";
+    $("codeRow").hidden = isFamily || isAdmin;
+    f.author_name.value = p?.author_name ?? localStorage.getItem("name") ?? "";
+    f.language.value = p?.language ?? "English";
+    f.title.value = p?.title ?? "";
+    f.body.value = p?.body ?? "";
+    // When correcting someone else's post, keep their name and photo
+    const others = !!p && p.user_id !== userId && !isAdmin;
+    f.author_name.disabled = others;
+    f.photo.closest("label").hidden = others;
+    $("editor").showModal();
+  }
+
+  // Shrink photos on the phone to save data and storage space
+  async function shrink(file) {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k);
+    c.height = Math.round(bmp.height * k);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("photo")), "image/jpeg", 0.8));
+  }
+
+  $("postForm").onsubmit = async ev => {
+    ev.preventDefault();
+    const f = ev.target, err = $("formError");
+    const file = f.photo.files[0];
+    const hasPhoto = file || editing?.image_path;
+    err.textContent = "";
+    if (!f.author_name.value.trim()) return err.textContent = "Please write your name.";
+    if (!hasPhoto && !f.body.value.trim()) return err.textContent = "Please write something or choose a photo.";
+    if (section === "gallery" && !hasPhoto) return err.textContent = "Please choose a photo.";
+    $("saveBtn").disabled = true;
+    let uploaded = null;
+    try {
+      if (!userId) {
+        const { error } = await db.auth.signInAnonymously();
+        if (error) throw new Error("Could not start. Please try again in a few minutes.");
+        await whoAmI();
+      }
+      if (!isFamily && !isAdmin) {
+        const { data, error } = await db.rpc("join_family", { code: f.code.value });
+        if (error || !data) throw new Error("Wrong family code.");
+        isFamily = true;
+        $("codeRow").hidden = true;
+      }
+      const row = {
+        author_name: f.author_name.value.trim(),
+        language: f.language.value,
+        title: f.title.value.trim() || null,
+        body: f.body.value.trim() || null
+      };
+      if (file) {
+        let blob;
+        try { blob = await shrink(file); } catch { throw new Error("This photo could not be read. Try another one."); }
+        // Photos live in the post owner's folder, even when the admin edits
+        uploaded = `${editing ? editing.user_id : userId}/${crypto.randomUUID()}.jpg`;
+        const { error } = await db.storage.from("photos").upload(uploaded, blob, { contentType: "image/jpeg" });
+        if (error) throw new Error("Photo upload failed. Check your internet.");
+        row.image_path = uploaded;
+      }
+      const res = editing
+        ? await db.from("posts").update(row).eq("id", editing.id).select()
+        : await db.from("posts").insert({ ...row, section }).select();
+      if (res.error || !res.data.length) throw new Error("Could not save. Please try again.");
+      if (uploaded && editing?.image_path) await db.storage.from("photos").remove([editing.image_path]);
+      try { localStorage.setItem("name", row.author_name); } catch {}
+      $("editor").close();
+      load();
+    } catch (e) {
+      if (uploaded) await db.storage.from("photos").remove([uploaded]);
+      err.textContent = e.message;
+    } finally {
+      $("saveBtn").disabled = false;
+    }
+  };
+
+  $("addBtn").onclick = () => openEditor(null);
+  $("cancelBtn").onclick = () => $("editor").close();
+  $("adminCancel").onclick = () => $("adminBox").close();
+  $("tabs").onclick = e => { if (e.target.dataset.s) { section = e.target.dataset.s; load(); } };
+  $("adminBtn").onclick = async () => {
+    if (!isAdmin) return $("adminBox").showModal();
+    await db.auth.signOut();
+    await whoAmI();
+    load();
+  };
+  $("adminForm").onsubmit = async ev => {
+    ev.preventDefault();
+    const f = ev.target;
+    const { error } = await db.auth.signInWithPassword({ email: f.email.value, password: f.password.value });
+    if (error) return $("adminError").textContent = "Wrong email or password.";
+    await whoAmI();
+    f.reset();
+    $("adminBox").close();
+    load();
+  };
+
+  whoAmI().then(load);
+})();

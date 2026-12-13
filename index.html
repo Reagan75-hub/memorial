@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>In Memory of Mikael and Magdalena Oyugi</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <p class="small">In loving memory of</p>
+  <h1>Mikael &amp; Magdalena Oyugi</h1>
+  <p>Family memorial · 27 December 2026 · At the church</p>
+</header>
+<nav id="tabs">
+  <button data-s="home">Home</button>
+  <button data-s="programme">Programme</button>
+  <button data-s="gallery">Gallery</button>
+  <button data-s="family">Family</button>
+  <button data-s="tributes">Tributes</button>
+</nav>
+<main>
+  <p id="intro"></p>
+  <button id="addBtn" class="primary">+ Add</button>
+  <p id="status" role="status"></p>
+  <section id="list"></section>
+</main>
+<footer><button id="adminBtn" class="link">Admin sign in</button></footer>
+
+<dialog id="editor">
+  <form id="postForm">
+    <h2 id="formTitle">Add</h2>
+    <label>Your name<input name="author_name" required maxlength="80"></label>
+    <label>Language you are writing in
+      <select name="language"><option>English</option><option>Kiswahili</option><option>Dholuo</option><option>Other</option></select>
+    </label>
+    <label><span id="titleLabel">Title (optional)</span><input name="title" maxlength="150"></label>
+    <label><span id="bodyLabel">Your words</span><textarea name="body" rows="5" maxlength="5000"></textarea></label>
+    <label>Photo (optional)<input type="file" name="photo" accept="image/*"></label>
+    <label id="codeRow">Family code<input name="code" autocomplete="off"></label>
+    <p id="formError" class="error" role="alert"></p>
+    <div class="row">
+      <button type="submit" class="primary" id="saveBtn">Send</button>
+      <button type="button" id="cancelBtn">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="adminBox">
+  <form id="adminForm">
+    <h2>Admin sign in</h2>
+    <label>Email<input type="email" name="email" required></label>
+    <label>Password<input type="password" name="password" required></label>
+    <p id="adminError" class="error" role="alert"></p>
+    <div class="row">
+      <button type="submit" class="primary">Sign in</button>
+      <button type="button" id="adminCancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
