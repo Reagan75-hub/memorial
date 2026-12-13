@@ -47,3 +47,11 @@ article{border-color:#e6d6a8}
 footer{background:#0e0e12;color:#f3ecd9;border-top:4px solid #c9a24b}
 footer .link{color:#d9c48a}
 .quote{font:italic 1.1rem "Playfair Display",Georgia,serif}
+
+/* Phones: photos use the full width, with thinner margins */
+@media (max-width:600px){
+  main{padding:12px 8px}
+  article{padding:6px}
+  article img{width:100%;max-height:none}
+  article h3,article p,.meta,article>a,article .row{margin-left:6px;margin-right:6px}
+}
