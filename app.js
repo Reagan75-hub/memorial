@@ -127,7 +127,8 @@
     let ext = file.name.split(".").pop().toLowerCase();
     if (!TYPES[ext]) ext = Object.keys(TYPES).find(k => TYPES[k] === file.type);
     if (!ext) throw new Error("This kind of file is not allowed. Use a picture, PDF, document, audio or video.");
-    if (TYPES[ext].startsWith("image/") && ext !== "gif") {
+    // Small pictures go up untouched. Big ones are shrunk; if that fails, the original is used.
+    if (file.size > 1.5 * 1024 * 1024 && TYPES[ext].startsWith("image/") && ext !== "gif") {
       try { return { blob: await shrink(file), ext: "jpg", type: "image/jpeg" }; } catch {}
     }
     if (file.size > 10 * 1024 * 1024) throw new Error("This file is too big. The limit is 10 MB.");
@@ -158,9 +159,15 @@
     c.width = Math.round(pic.width * k);
     c.height = Math.round(pic.height * k);
     const g = c.getContext("2d");
+    g.drawImage(pic, 0, 0, c.width, c.height);
+    // Some phones silently draw nothing. Never upload that empty picture.
+    const px = g.getImageData(0, 0, c.width, c.height).data;
+    let drawn = false;
+    for (let i = 3; i < px.length; i += 4 * 97) if (px[i]) { drawn = true; break; }
+    if (!drawn) throw new Error("empty picture");
+    g.globalCompositeOperation = "destination-over";
     g.fillStyle = "#fff";   // see-through PNG areas become white
     g.fillRect(0, 0, c.width, c.height);
-    g.drawImage(pic, 0, 0, c.width, c.height);
     return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("photo")), "image/jpeg", 0.8));
   }
 
