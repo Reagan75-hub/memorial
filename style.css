@@ -24,3 +24,26 @@ label input,label select,label textarea{width:100%;margin-top:4px;padding:9px;bo
 .error{color:#a40000}
 footer{text-align:center;padding:24px}
 [hidden]{display:none!important}
+
+/* Black, gold and ivory */
+body{background:#faf6ec}
+header{background:#0e0e12;border-bottom:4px solid #c9a24b}
+h1,h2{font-family:"Playfair Display",Georgia,serif}
+.script{font:2rem/1.3 "Great Vibes",cursive;color:#e2bf6a}
+nav{background:#fffdf7;z-index:1}
+nav button.on{border-color:#c9a24b}
+.primary{background:#0e0e12;border-color:#c9a24b;color:#f3d88f}
+#hero{text-align:center;margin-bottom:24px}
+#hero h2{margin:16px 0 4px;font-size:1.6rem}
+.frame{max-width:420px;margin:auto;border:3px solid #c9a24b;border-radius:12px;overflow:hidden}
+.frame img{display:block;width:100%}
+.frame span{display:none}
+.frame.empty{padding:56px 16px;border-style:dashed;color:#8a7440}
+.frame.empty span{display:block}
+#cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+#cards button{padding:16px 8px;border-color:#dcc68d;background:#fffdf7;font-size:.9rem}
+#cards b{display:block;font:700 1.1rem "Playfair Display",Georgia,serif;color:#7a5c13}
+article{border-color:#e6d6a8}
+footer{background:#0e0e12;color:#f3ecd9;border-top:4px solid #c9a24b}
+footer .link{color:#d9c48a}
+.quote{font:italic 1.1rem "Playfair Display",Georgia,serif}

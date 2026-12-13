@@ -38,14 +38,18 @@
     const mine = ++loadNo;
     const s = SECTIONS[section];
     $("intro").textContent = s.intro;
+    $("hero").hidden = section !== "home";
     $("addBtn").textContent = "+ " + s.add;
+    // Visitors only read; family members get the Add and Edit buttons
+    $("addBtn").hidden = !(isFamily || isAdmin);
+    $("familyBtn").hidden = isFamily || isAdmin;
     document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.s === section));
     $("list").replaceChildren();
     say("Loading…");
     const { data, error } = await db.from("posts").select("*").eq("section", section).order("created_at", { ascending: section === "programme" });
     if (mine !== loadNo) return;   // another tab was opened meanwhile
     if (error) return say("Could not load posts. Check your internet and refresh.");
-    say(data.length ? "" : "Nothing here yet. Be the first to add.");
+    say(data.length ? "" : isFamily || isAdmin ? "Nothing here yet. Be the first to add." : "Nothing here yet.");
     $("list").replaceChildren(...data.map(card));
   }
 
@@ -65,7 +69,7 @@
     const row = el("div", "", "row");
     const edit = el("button", "Edit");
     edit.onclick = () => openEditor(p);
-    row.append(edit);
+    if (isFamily || isAdmin) row.append(edit);
     if (p.user_id === userId || isAdmin) {
       const del = el("button", "Delete");
       del.onclick = () => remove(p);
@@ -171,6 +175,26 @@
   };
 
   $("addBtn").onclick = () => openEditor(null);
+  $("familyBtn").onclick = async () => {
+    const code = prompt("Enter the family code");
+    if (!code) return;
+    if (!userId) {
+      const { error } = await db.auth.signInAnonymously();
+      if (error) return alert("Could not start. Please try again in a few minutes.");
+      await whoAmI();
+    }
+    const { data, error } = await db.rpc("join_family", { code });
+    if (error || !data) return alert("Wrong family code.");
+    isFamily = true;
+    load();
+  };
+  $("cards").onclick = e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    section = b.dataset.go;
+    load();
+    scrollTo(0, 0);
+  };
   $("cancelBtn").onclick = () => $("editor").close();
   $("adminCancel").onclick = () => $("adminBox").close();
   $("tabs").onclick = e => { if (e.target.dataset.s) { section = e.target.dataset.s; load(); } };

@@ -34,6 +34,6 @@ and check there is no Delete button. Delete it from the first phone.
 
     1. Open the link on your phone.
     2. Choose Home, Gallery, Family or Tributes.
-    3. Press the + button. Write in any language you like.
+    3. At the bottom press "I am family" and enter the code (only once). Then press the + button and write in any language.
     4. Press Send. It appears immediately.
     5. See a mistake? Press Edit. Only the person who posted can delete.

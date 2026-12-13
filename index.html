@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>In Memory of Mikael and Magdalena Oyugi</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:wght@500;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <p class="small">In loving memory of</p>
+  <p class="script">In Loving Memory of</p>
   <h1>Mikael &amp; Magdalena Oyugi</h1>
   <p>Family memorial · 27 December 2026 · At the church</p>
 </header>
@@ -20,12 +21,23 @@
   <button data-s="tributes">Tributes</button>
 </nav>
 <main>
+  <div id="hero">
+    <div class="frame"><img src="photo.jpg" alt="Mikael and Magdalena Oyugi" onerror="this.parentNode.classList.add('empty');this.remove()"><span>Their photo will appear here</span></div>
+    <h2>A Life Well Lived</h2>
+    <p>We remember Mikael and Magdalena Oyugi with love, and give thanks for the legacy they left in our family.</p>
+    <div id="cards">
+      <button data-go="programme"><b>Programme</b>Order of service</button>
+      <button data-go="gallery"><b>Gallery</b>Treasured photos</button>
+      <button data-go="family"><b>Family</b>Our family and legacy</button>
+      <button data-go="tributes"><b>Tributes</b>Share your memories</button>
+    </div>
+  </div>
   <p id="intro"></p>
   <button id="addBtn" class="primary">+ Add</button>
   <p id="status" role="status"></p>
   <section id="list"></section>
 </main>
-<footer><button id="adminBtn" class="link">Admin sign in</button></footer>
+<footer><p class="quote">"The memory of the just is blessed."<br><small>Proverbs 10:7</small></p><button id="familyBtn" class="link">I am family (enter code)</button> <button id="adminBtn" class="link">Admin sign in</button></footer>
 
 <dialog id="editor">
   <form id="postForm">
