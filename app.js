@@ -55,12 +55,18 @@
 
   function card(p) {
     const a = el("article");
-    if (p.image_path) {
+    if (p.image_path && /\.(jpg|jpeg|png|gif|webp)$/.test(p.image_path)) {
       const img = el("img");
       img.src = photoUrl(p.image_path);
       img.alt = p.body || p.title || "Family photo";
       img.loading = "lazy";
       a.append(img);
+    } else if (p.image_path) {
+      const link = el("a", `Open ${p.image_path.split(".").pop().toUpperCase()} file`);
+      link.href = photoUrl(p.image_path);
+      link.target = "_blank";
+      link.rel = "noopener";
+      a.append(link);
     }
     if (p.title) a.append(el("h3", p.title));
     if (p.body) a.append(el("p", p.body));
@@ -110,13 +116,51 @@
   }
 
   // Shrink photos on the phone to save data and storage space
+  const OFFICE = "application/vnd.openxmlformats-officedocument.";
+  const TYPES = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", heic: "image/heic", heif: "image/heif", bmp: "image/bmp",
+    pdf: "application/pdf", txt: "text/plain", doc: "application/msword", docx: OFFICE + "wordprocessingml.document",
+    xls: "application/vnd.ms-excel", xlsx: OFFICE + "spreadsheetml.sheet", ppt: "application/vnd.ms-powerpoint", pptx: OFFICE + "presentationml.presentation",
+    mp3: "audio/mpeg", m4a: "audio/mp4", ogg: "audio/ogg", mp4: "video/mp4", "3gp": "video/3gpp" };
+
+  // Pictures are made smaller; everything else is uploaded as it is
+  async function prepare(file) {
+    let ext = file.name.split(".").pop().toLowerCase();
+    if (!TYPES[ext]) ext = Object.keys(TYPES).find(k => TYPES[k] === file.type);
+    if (!ext) throw new Error("This kind of file is not allowed. Use a picture, PDF, document, audio or video.");
+    if (TYPES[ext].startsWith("image/") && ext !== "gif") {
+      try { return { blob: await shrink(file), ext: "jpg", type: "image/jpeg" }; } catch {}
+    }
+    if (file.size > 10 * 1024 * 1024) throw new Error("This file is too big. The limit is 10 MB.");
+    return { blob: file, ext, type: TYPES[ext] };
+  }
+
   async function shrink(file) {
-    const bmp = await createImageBitmap(file);
-    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    let pic;
+    try {
+      pic = await createImageBitmap(file);
+    } catch {
+      // Some phone pictures are slightly damaged; a normal image element still opens them
+      const url = await new Promise((ok, no) => {
+        const r = new FileReader();
+        r.onload = () => ok(r.result);
+        r.onerror = () => no(r.error);
+        r.readAsDataURL(file);
+      });
+      pic = await new Promise((ok, no) => {
+        const img = new Image();
+        img.onload = () => ok(img);
+        img.onerror = () => no(new Error("photo"));
+        img.src = url;
+      });
+    }
+    const k = Math.min(1, 1600 / Math.max(pic.width, pic.height));
     const c = document.createElement("canvas");
-    c.width = Math.round(bmp.width * k);
-    c.height = Math.round(bmp.height * k);
-    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    c.width = Math.round(pic.width * k);
+    c.height = Math.round(pic.height * k);
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff";   // see-through PNG areas become white
+    g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(pic, 0, 0, c.width, c.height);
     return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("photo")), "image/jpeg", 0.8));
   }
 
@@ -127,8 +171,8 @@
     const hasPhoto = file || editing?.image_path;
     err.textContent = "";
     if (!f.author_name.value.trim()) return err.textContent = "Please write your name.";
-    if (!hasPhoto && !f.body.value.trim()) return err.textContent = "Please write something or choose a photo.";
-    if (section === "gallery" && !hasPhoto) return err.textContent = "Please choose a photo.";
+    if (!hasPhoto && !f.body.value.trim()) return err.textContent = "Please write something or choose a file.";
+    if (section === "gallery" && !hasPhoto) return err.textContent = "Please choose a photo or file.";
     $("saveBtn").disabled = true;
     let uploaded = null;
     try {
@@ -150,12 +194,11 @@
         body: f.body.value.trim() || null
       };
       if (file) {
-        let blob;
-        try { blob = await shrink(file); } catch { throw new Error("This photo could not be read. Try another one."); }
-        // Photos live in the post owner's folder, even when the admin edits
-        uploaded = `${editing ? editing.user_id : userId}/${crypto.randomUUID()}.jpg`;
-        const { error } = await db.storage.from("photos").upload(uploaded, blob, { contentType: "image/jpeg" });
-        if (error) throw new Error("Photo upload failed. Check your internet.");
+        const { blob, ext, type } = await prepare(file);
+        // Files live in the post owner's folder, even when the admin edits
+        uploaded = `${editing ? editing.user_id : userId}/${crypto.randomUUID()}.${ext}`;
+        const { error } = await db.storage.from("photos").upload(uploaded, blob, { contentType: type });
+        if (error) throw new Error("Upload failed. Check your internet.");
         row.image_path = uploaded;
       }
       const res = editing
