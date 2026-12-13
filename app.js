@@ -60,6 +60,8 @@
       img.src = photoUrl(p.image_path);
       img.alt = p.body || p.title || "Family photo";
       img.loading = "lazy";
+      img.title = "Click to see it full size";
+      img.onclick = () => window.open(img.src, "_blank", "noopener");
       a.append(img);
     } else if (p.image_path) {
       const link = el("a", `Open ${p.image_path.split(".").pop().toUpperCase()} file`);
@@ -132,7 +134,11 @@
       try { return { blob: await shrink(file), ext: "jpg", type: "image/jpeg" }; } catch {}
     }
     if (file.size > 10 * 1024 * 1024) throw new Error("This file is too big. The limit is 10 MB.");
-    return { blob: file, ext, type: TYPES[ext] };
+    // Read the whole file first: some phone files fail while being sent directly
+    let data;
+    try { data = await file.arrayBuffer(); }
+    catch { throw new Error("Your phone could not read this file. Save a new copy of it, then choose the copy."); }
+    return { blob: new Blob([data], { type: TYPES[ext] }), ext, type: TYPES[ext] };
   }
 
   async function shrink(file) {
@@ -205,7 +211,7 @@
         // Files live in the post owner's folder, even when the admin edits
         uploaded = `${editing ? editing.user_id : userId}/${crypto.randomUUID()}.${ext}`;
         const { error } = await db.storage.from("photos").upload(uploaded, blob, { contentType: type });
-        if (error) throw new Error("Upload failed. Check your internet.");
+        if (error) throw new Error("Upload failed: " + error.message);
         row.image_path = uploaded;
       }
       const res = editing

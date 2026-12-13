@@ -56,8 +56,11 @@ footer .link{color:#d9c48a}
   article h3,article p,.meta,article>a,article .row{margin-left:6px;margin-right:6px}
 }
 
-/* Laptops: a centred card that the photo fills, with no wide white sides */
+/* Laptops and PCs: big photos and larger text */
 @media (min-width:601px){
-  article:has(img){max-width:520px;margin:14px auto}
+  body{font-size:18px}
+  main{max-width:1100px}
   article img{width:100%;max-height:none}
+  #cards{grid-template-columns:repeat(4,1fr)}
 }
+article img{cursor:zoom-in}
