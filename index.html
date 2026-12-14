@@ -37,7 +37,7 @@
   <p id="status" role="status"></p>
   <section id="list"></section>
 </main>
-<footer><p class="quote">"The memory of the just is blessed."<br><small>Proverbs 10:7</small></p><button id="familyBtn" class="link">I am family (enter code)</button> <button id="adminBtn" class="link">Admin sign in</button></footer>
+<footer><p class="quote">"The memory of the just is blessed."<br><small>Proverbs 10:7</small></p><button id="familyBtn" class="link">I am family (enter code)</button> <button id="adminBtn" class="link">Admin sign in</button> <button id="accountBtn" class="link" hidden>Account</button></footer>
 
 <dialog id="editor">
   <form id="postForm">
@@ -67,6 +67,23 @@
     <div class="row">
       <button type="submit" class="primary">Sign in</button>
       <button type="button" id="adminCancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="account">
+  <form id="accountForm">
+    <h2>Admin account</h2>
+    <p id="who" class="meta"></p>
+    <label>Current password (required)<input type="password" name="current" required autocomplete="current-password"></label>
+    <label>New email (leave empty to keep)<input type="email" name="email"></label>
+    <label>Type the new email again<input type="email" name="email2"></label>
+    <label>New password (leave empty to keep)<input type="password" name="pass" autocomplete="new-password"></label>
+    <label>Type the new password again<input type="password" name="pass2" autocomplete="new-password"></label>
+    <p id="accountError" class="error" role="alert"></p>
+    <div class="row">
+      <button type="submit" class="primary">Save</button>
+      <button type="button" id="accountCancel">Cancel</button>
     </div>
   </form>
 </dialog>

@@ -32,6 +32,7 @@
       isFamily = (await db.rpc("is_family")).data === true;
     }
     $("adminBtn").textContent = isAdmin ? "Sign out (admin)" : "Admin sign in";
+    $("accountBtn").hidden = !isAdmin;
   }
 
   async function load() {
@@ -77,7 +78,8 @@
     const row = el("div", "", "row");
     const edit = el("button", "Edit");
     edit.onclick = () => openEditor(p);
-    if (isFamily || isAdmin) row.append(edit);
+    // Tributes are personal: only the writer or the admin may change them
+    if (isAdmin || p.user_id === userId || (isFamily && p.section !== "tributes")) row.append(edit);
     if (p.user_id === userId || isAdmin) {
       const del = el("button", "Delete");
       del.onclick = () => remove(p);
@@ -250,6 +252,40 @@
     section = b.dataset.go;
     load();
     scrollTo(0, 0);
+  };
+  const adminEmail = async () => (await db.auth.getUser()).data.user?.email;
+  $("accountBtn").onclick = async () => {
+    $("accountForm").reset();
+    $("accountError").textContent = "";
+    $("who").textContent = "Signed in as " + await adminEmail();
+    $("account").showModal();
+  };
+  $("accountCancel").onclick = () => $("account").close();
+  $("accountForm").onsubmit = async ev => {
+    ev.preventDefault();
+    const f = ev.target, err = m => { $("accountError").textContent = m; };
+    const email = f.email.value.trim().toLowerCase(), pass = f.pass.value, current = f.current.value;
+    err("");
+    if (!email && !pass) return err("Enter a new email or a new password.");
+    if (email !== f.email2.value.trim().toLowerCase()) return err("The two emails are not the same.");
+    if (pass !== f.pass2.value) return err("The two passwords are not the same.");
+    if (pass && pass.length < 8) return err("Use at least 8 characters for the password.");
+    const check = await db.auth.signInWithPassword({ email: await adminEmail(), password: current });
+    if (check.error) return err("The current password is wrong.");
+    const done = [];
+    if (email) {
+      const { data, error } = await db.rpc("admin_change_email", { new_email: email, current_password: current });
+      if (error || data !== "ok") return err(error ? "Could not change the email: " + error.message : data);
+      done.push("email");
+    }
+    if (pass) {
+      const { error } = await db.auth.updateUser({ password: pass });
+      if (error) return err((done.length ? "Email changed, but not the password: " : "Could not change the password: ") + error.message);
+      done.push("password");
+    }
+    await db.auth.refreshSession();
+    $("account").close();
+    alert("Your " + done.join(" and ") + " changed.");
   };
   $("cancelBtn").onclick = () => $("editor").close();
   $("adminCancel").onclick = () => $("adminBox").close();

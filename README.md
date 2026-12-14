@@ -23,7 +23,7 @@ and check there is no Delete button. Delete it from the first phone.
 
 ## Good to know
 - Anyone with the link can READ everything. Do not post phone numbers or ID numbers.
-- Anyone with the family code can Edit any post. Delete only works on the phone and browser used to post.
+- Anyone with the family code can Edit any post except Tributes (writer or admin only). Delete only works on the phone and browser used to post.
 - Free Supabase projects pause after about a week without use. Open the dashboard to resume.
 
 ## Notes to send the family
