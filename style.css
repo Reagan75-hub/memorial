@@ -88,3 +88,11 @@ nav button{flex:1 0 auto;padding-left:8px;padding-right:8px}
 .fundtable td button{margin:2px}
 @media (max-width:600px){.fundtable{font-size:.8em}.fundtable th,.fundtable td{padding:6px 4px}.fundtable td button{padding:4px 6px;font-size:.9em}}
 @media (max-width:600px){.fundtable th:first-child,.fundtable td:first-child{padding-left:3px;padding-right:3px}}
+
+/* Printing the contributions table as a PDF */
+@media print{
+  body.printing-fund header,body.printing-fund nav,body.printing-fund footer,body.printing-fund .row,body.printing-fund #fund article,body.printing-fund #intro,body.printing-fund #status{display:none!important}
+  body.printing-fund{background:#fff}
+  body.printing-fund #fund::before{content:"Mikael & Magdalena Oyugi memorial: contributions";display:block;font:700 18pt Georgia,serif;margin-bottom:10pt}
+  body.printing-fund .fundtable td button,body.printing-fund .fundtable th:last-child:empty{display:none}
+}

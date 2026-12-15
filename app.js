@@ -109,6 +109,96 @@
     }
 
     if (gifts.data.length) {
+      const today = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+      const bal = g => Math.max(g.pledge - g.amount, 0);
+      const num = n => Number(n).toLocaleString("en-US");
+      const share = el("div", "", "row");
+      const csvBtn = el("button", "Excel file"), shareBtn = el("button", "Send photo to a group", "primary"), pngBtn = el("button", "Download as photo"), waBtn = el("button", "Share on WhatsApp");
+      // Draws the contributions table as a picture (canvas), used for the PNG and the PDF
+      const drawSheet = () => {
+        const W = 1000, S = 2, rowH = 52, cols = [60, 300, 190, 150, 150, 150];
+        const H = 170 + 50 + gifts.data.length * rowH + 56 + 60;
+        const c = document.createElement("canvas"); c.width = W * S; c.height = H * S;
+        const x = c.getContext("2d"); x.scale(S, S);
+        x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
+        x.fillStyle = "#0e0e12"; x.fillRect(0, 0, W, 8);
+        x.fillStyle = "#c9a24b"; x.fillRect(0, 8, W, 4);
+        x.textBaseline = "middle"; x.fillStyle = "#0e0e12";
+        x.font = "700 34px Georgia, serif"; x.fillText("Mikael & Magdalena Oyugi", 40, 55);
+        x.font = "600 22px Arial, sans-serif"; x.fillStyle = "#7a5c12"; x.fillText("Family memorial contributions, as at " + today, 40, 95);
+        x.font = "18px Arial, sans-serif"; x.fillStyle = "#444";
+        x.fillText("Treasurer: " + (fund.treasurer_name || "-") + (fund.phone ? "   M-Pesa: " + fund.phone : ""), 40, 130);
+        const left = 40, tw = cols.reduce((p, q) => p + q, 0) * (W - 80) / 1000;
+        const widths = cols.map(q => q * (W - 80) / 1000);
+        let y = 170;
+        const cell = (txt, i, yy, align) => {
+          const x0 = left + widths.slice(0, i).reduce((p, q) => p + q, 0);
+          x.textAlign = align || "left";
+          x.fillText(String(txt), align === "right" ? x0 + widths[i] - 12 : x0 + 12, yy + rowH / 2, widths[i] - 20);
+          x.textAlign = "left";
+        };
+        x.fillStyle = "#0e0e12"; x.fillRect(left, y, tw, 50);
+        x.fillStyle = "#e8c872"; x.font = "700 18px Arial, sans-serif";
+        ["No.", "Name", "Position", "Pledged", "Paid", "Balance"].forEach((h, i) => { x.save(); const yy = y - 1; cell(h, i, yy, i > 2 ? "right" : "left"); x.restore(); });
+        y += 50;
+        gifts.data.forEach((g, i) => {
+          x.fillStyle = i % 2 ? "#faf5e6" : "#fff"; x.fillRect(left, y, tw, rowH);
+          x.fillStyle = "#111"; x.font = "18px Arial, sans-serif";
+          cell(i + 1, 0, y); cell(g.name, 1, y); cell(g.family_position || "", 2, y);
+          cell(num(g.pledge), 3, y, "right"); cell(num(g.amount), 4, y, "right");
+          if (bal(g)) { x.fillStyle = "#b3261e"; cell(num(bal(g)), 5, y, "right"); }
+          else { x.fillStyle = "#1b7a3a"; x.font = "700 18px Arial, sans-serif"; cell("Cleared", 5, y, "right"); }
+          y += rowH;
+        });
+        x.fillStyle = "#c9a24b"; x.fillRect(left, y, tw, 56);
+        x.fillStyle = "#0e0e12"; x.font = "700 20px Arial, sans-serif";
+        cell("TOTALS", 1, y + 2);
+        cell(num(pledgedTotal), 3, y + 2, "right"); cell(num(paidTotal), 4, y + 2, "right"); cell(num(balanceTotal), 5, y + 2, "right");
+        x.strokeStyle = "#e6d29a"; x.lineWidth = 1; x.strokeRect(left, 170, tw, y + 56 - 170);
+        x.fillStyle = "#888"; x.font = "italic 15px Georgia, serif"; x.textAlign = "center";
+        x.fillText("memorial.reagom.top   |   The memory of the just is blessed. Proverbs 10:7", W / 2, H - 28);
+        return c;
+      };
+      const save = (blob, name) => {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = name;
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+      };
+      const pngBlob = () => new Promise(r => drawSheet().toBlob(r, "image/png"));
+      shareBtn.onclick = async () => {
+        const blob = await pngBlob(), file = new File([blob], "Oyugi-memorial-contributions.png", { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file], title: "Memorial contributions" }); }
+          catch (e) { /* closed without sending */ }
+        } else {
+          save(blob, "Oyugi-memorial-contributions.png");
+          alert("Your browser cannot send directly. The photo was downloaded. Open WhatsApp and attach it.");
+        }
+      };
+      pngBtn.onclick = async () => save(await pngBlob(), "Oyugi-memorial-contributions.png");
+      csvBtn.onclick = () => {
+        const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+        const lines = [["No.", "Name", "Position", "Pledged (KSh)", "Paid (KSh)", "Balance (KSh)"].map(q).join(",")];
+        gifts.data.forEach((g, i) => lines.push([i + 1, q(g.name), q(g.family_position || ""), g.pledge, g.amount, bal(g)].join(",")));
+        lines.push(["", q("TOTALS"), "", pledgedTotal, paidTotal, balanceTotal].join(","));
+        const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = "Oyugi-memorial-contributions.csv";
+        document.body.append(a); a.click(); a.remove();
+      };
+      waBtn.onclick = () => {
+        const lines = ["*Mikael & Magdalena Oyugi memorial: contributions*", "As at " + today, ""];
+        gifts.data.forEach((g, i) => lines.push(`${i + 1}. ${g.name}${g.family_position ? " (" + g.family_position + ")" : ""}: paid ${num(g.amount)} of ${num(g.pledge)}` + (bal(g) ? `, balance ${num(bal(g))}` : " ✅")));
+        lines.push("", `*Total paid: KSh ${num(paidTotal)}*`, `Pledged: KSh ${num(pledgedTotal)}`, `Balance: KSh ${num(balanceTotal)}`);
+        if (fund.phone) lines.push("", `Send to treasurer ${fund.treasurer_name || ""}: ${fund.phone}`);
+        window.open("https://wa.me/?text=" + encodeURIComponent(lines.join("\n")), "_blank");
+      };
+      share.append(shareBtn, pngBtn, waBtn, csvBtn);
+      $("fund").append(share);
+    }
+
+    if (gifts.data.length) {
       const wrap = el("div", "", "tablewrap"), t = el("table", "", "fundtable");
       const head = el("tr");
       for (const h of ["No.", "Name", "Position", "Pledged", "Paid", "Balance"].concat(isTreasurer ? [""] : [])) head.append(el("th", h));
