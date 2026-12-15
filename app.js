@@ -439,6 +439,22 @@
     load();
     scrollTo(0, 0);
   };
+  const joinTreasurer = async () => {
+    const code = prompt("Enter the treasurer code");
+    if (!code) return;
+    if (!userId) {
+      const { error } = await db.auth.signInAnonymously();
+      if (error) return alert("Could not start. Please try again in a few minutes.");
+      await whoAmI();
+    }
+    const { data, error } = await db.rpc("join_treasurer", { code });
+    if (error || !data) return alert("Wrong treasurer code.");
+    await whoAmI();
+    load();
+  };
+  $("roleCancel").onclick = () => $("roleBox").close();
+  $("roleAdmin").onclick = () => { $("roleBox").close(); $("adminBox").showModal(); };
+  $("roleTreasurer").onclick = () => { $("roleBox").close(); joinTreasurer(); };
   const adminEmail = async () => (await db.auth.getUser()).data.user?.email;
   $("accountBtn").onclick = async () => {
     $("accountForm").reset();
@@ -499,7 +515,7 @@
   $("adminCancel").onclick = () => $("adminBox").close();
   $("tabs").onclick = e => { if (e.target.dataset.s) { section = e.target.dataset.s; load(); } };
   $("adminBtn").onclick = async () => {
-    if (!isAdmin && !isTreasurer) return $("adminBox").showModal();
+    if (!isAdmin && !isTreasurer) return $("roleBox").showModal();
     await db.auth.signOut();
     await whoAmI();
     load();

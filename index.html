@@ -50,7 +50,8 @@
   <section id="fund" hidden></section>
   <section id="list"></section>
 </main>
-<footer><p class="quote">"The memory of the just is blessed."<br><small>Proverbs 10:7</small></p><button id="familyBtn" class="link">I am family (enter code)</button> <button id="adminBtn" class="link">Admin / Treasurer sign in</button> <button id="accountBtn" class="link" hidden>Account</button></footer>
+<footer><p class="quote">"The memory of the just is blessed."<br><small>Proverbs 10:7</small></p><button id="familyBtn" class="link">I am family (enter code)</button>
+ <button id="adminBtn" class="link">Admin / Treasurer sign in</button> <button id="accountBtn" class="link" hidden>Account</button></footer>
 
 <dialog id="editor">
   <form id="postForm">
@@ -106,6 +107,15 @@
     <p id="fundError" class="error" role="alert"></p>
     <div class="row"><button type="submit" class="primary">Save</button><button type="button" id="fundCancel">Cancel</button></div>
   </form>
+</dialog>
+
+<dialog id="roleBox">
+  <h2>Sign in as</h2>
+  <div class="row">
+    <button type="button" id="roleAdmin" class="primary">Admin</button>
+    <button type="button" id="roleTreasurer" class="primary">Treasurer</button>
+    <button type="button" id="roleCancel">Cancel</button>
+  </div>
 </dialog>
 
 <dialog id="account">
