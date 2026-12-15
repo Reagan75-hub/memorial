@@ -12,6 +12,7 @@
   <p class="script">In Loving Memory of</p>
   <h1>Mikael &amp; Magdalena Oyugi</h1>
   <p>Family memorial · 27 December 2026 · At the church</p>
+  <p id="countdown" class="countdown"></p>
 </header>
 <nav id="tabs">
   <button data-s="home">Home</button>
@@ -19,6 +20,7 @@
   <button data-s="gallery">Gallery</button>
   <button data-s="family">Family</button>
   <button data-s="tributes">Tributes</button>
+  <button data-s="contribute" id="contribTab" hidden>Contributions</button>
 </nav>
 <main>
   <div id="hero">
@@ -31,13 +33,24 @@
       <button data-go="family"><b>Family</b>Our family and legacy</button>
       <button data-go="tributes"><b>Tributes</b>Share your memories</button>
     </div>
+    <div id="where" class="info">
+      <h3>Where</h3>
+      <p>At the church, Awendo Sub County, near Marindi Youth Polytechnic.</p>
+      <a id="mapLink" class="mapbtn" target="_blank" rel="noopener" href="#">Open in Google Maps</a>
+    </div>
+    <div class="info qrbox">
+      <h3>Share this site</h3>
+      <img src="qr.png" alt="QR code for memorial.reagom.top" width="160" height="160">
+      <p>Scan to open memorial.reagom.top</p>
+    </div>
   </div>
   <p id="intro"></p>
   <button id="addBtn" class="primary">+ Add</button>
   <p id="status" role="status"></p>
+  <section id="fund" hidden></section>
   <section id="list"></section>
 </main>
-<footer><p class="quote">"The memory of the just is blessed."<br><small>Proverbs 10:7</small></p><button id="familyBtn" class="link">I am family (enter code)</button> <button id="adminBtn" class="link">Admin sign in</button> <button id="accountBtn" class="link" hidden>Account</button></footer>
+<footer><p class="quote">"The memory of the just is blessed."<br><small>Proverbs 10:7</small></p><button id="familyBtn" class="link">I am family (enter code)</button> <button id="adminBtn" class="link">Admin / Treasurer sign in</button> <button id="accountBtn" class="link" hidden>Account</button></footer>
 
 <dialog id="editor">
   <form id="postForm">
@@ -60,7 +73,7 @@
 
 <dialog id="adminBox">
   <form id="adminForm">
-    <h2>Admin sign in</h2>
+    <h2>Admin / Treasurer sign in</h2>
     <label>Email<input type="email" name="email" required></label>
     <label>Password<input type="password" name="password" required></label>
     <p id="adminError" class="error" role="alert"></p>
@@ -68,6 +81,30 @@
       <button type="submit" class="primary">Sign in</button>
       <button type="button" id="adminCancel">Cancel</button>
     </div>
+  </form>
+</dialog>
+
+<dialog id="giftBox">
+  <form id="giftForm">
+    <h2>Contribution record</h2>
+    <label>Name<input name="name" required maxlength="80"></label>
+    <label>Position in the family<input name="position" maxlength="40" placeholder="e.g. Son, Daughter, Grandson, Friend"></label>
+    <label>Pledged (KSh)<input type="number" name="pledge" required min="1" max="10000000" step="1" inputmode="numeric"></label>
+    <label>Paid so far (KSh)<input type="number" name="amount" min="0" max="10000000" step="1" inputmode="numeric" placeholder="0"></label>
+    <p id="giftError" class="error" role="alert"></p>
+    <div class="row"><button type="submit" class="primary">Save</button><button type="button" id="giftCancel">Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="fundBox">
+  <form id="fundForm">
+    <h2>Treasurer details</h2>
+    <label>Treasurer<input name="treasurer_name" required maxlength="80"></label>
+    <label>M-Pesa number<input name="phone" required maxlength="20" inputmode="tel"></label>
+    <label>Name M-Pesa will show<input name="phone_name" maxlength="80"></label>
+    <label>Target (KSh, 0 for none)<input type="number" name="target" min="0" step="1" inputmode="numeric"></label>
+    <p id="fundError" class="error" role="alert"></p>
+    <div class="row"><button type="submit" class="primary">Save</button><button type="button" id="fundCancel">Cancel</button></div>
   </form>
 </dialog>
 

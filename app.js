@@ -7,7 +7,7 @@
     family:   { intro: "Children, grandchildren and great-grandchildren. Add your household.", add: "Add family members", title: "Household, e.g. Family of ...", body: "Names and how they are related" },
     tributes: { intro: "Your messages and memories of Mikael and Magdalena.", add: "Add a tribute", title: "Title (optional)", body: "Your message" }
   };
-  let section = "home", editing = null, userId = null, isAdmin = false, isFamily = false, loadNo = 0;
+  let section = "home", editing = null, userId = null, isAdmin = false, isFamily = false, isTreasurer = false, loadNo = 0, gift = null, fund = null;
 
   const say = text => { $("status").textContent = text; };
   const cfg = window.CONFIG;
@@ -26,17 +26,25 @@
   async function whoAmI() {
     const { data } = await db.auth.getSession();
     userId = data.session?.user.id ?? null;
-    isAdmin = isFamily = false;
+    isAdmin = isFamily = isTreasurer = false;
     if (userId) {
       isAdmin = (await db.rpc("is_admin")).data === true;
       isFamily = (await db.rpc("is_family")).data === true;
+      isTreasurer = (await db.rpc("is_treasurer")).data === true;
     }
-    $("adminBtn").textContent = isAdmin ? "Sign out (admin)" : "Admin sign in";
+    $("adminBtn").textContent = isAdmin ? "Sign out (admin)" : isTreasurer ? "Sign out (treasurer)" : "Admin / Treasurer sign in";
     $("accountBtn").hidden = !isAdmin;
   }
 
   async function load() {
     const mine = ++loadNo;
+    const canSee = isFamily || isTreasurer;
+    $("contribTab").hidden = !canSee;
+    if (section === "contribute" && !canSee) section = "home";
+    $("fund").hidden = section !== "contribute";
+    $("familyBtn").hidden = isFamily || isAdmin;
+    document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.s === section));
+    if (section === "contribute") return loadFund(mine);
     const s = SECTIONS[section];
     $("intro").textContent = s.intro;
     $("hero").hidden = section !== "home";
@@ -52,6 +60,94 @@
     if (error) return say("Could not load posts. Check your internet and refresh.");
     say(data.length ? "" : isFamily || isAdmin ? "Nothing here yet. Be the first to add." : "Nothing here yet.");
     $("list").replaceChildren(...data.map(card));
+  }
+
+  const money = n => "KSh " + Number(n).toLocaleString("en-KE");
+
+  async function loadFund(mine) {
+    $("intro").textContent = "Family contributions towards the memorial. Send by M-Pesa, and the treasurer records what each person has paid.";
+    $("hero").hidden = $("addBtn").hidden = true;
+    $("list").replaceChildren();
+    $("fund").replaceChildren();
+    say("Loading…");
+    const [info, gifts] = await Promise.all([
+      db.from("fund").select("*").single(),
+      db.from("contributions").select("*").order("created_at", { ascending: true })
+    ]);
+    if (mine !== loadNo) return;
+    if (info.error || gifts.error) return say("Could not load contributions. Check your internet and refresh.");
+    fund = info.data;
+    say(gifts.data.length ? "" : "No contributions recorded yet.");
+
+    const box = el("article");
+    box.append(el("h3", "Treasurer: " + (fund.treasurer_name || "not set")));
+    if (fund.phone) {
+      box.append(el("p", "M-Pesa number: " + fund.phone + (fund.phone_name ? " (" + fund.phone_name + ")" : "")));
+      box.append(el("p", "Check the name M-Pesa shows before you enter your PIN.", "meta"));
+      const copy = el("button", "Copy number");
+      copy.onclick = () => navigator.clipboard.writeText(fund.phone).then(() => { copy.textContent = "Copied"; }, () => alert(fund.phone));
+      box.append(copy);
+    }
+    const pledgedTotal = gifts.data.reduce((t, g) => t + g.pledge, 0);
+    const paidTotal = gifts.data.reduce((t, g) => t + g.amount, 0);
+    const balanceTotal = gifts.data.reduce((t, g) => t + Math.max(g.pledge - g.amount, 0), 0);
+    box.append(el("p", `Paid so far: ${money(paidTotal)}   Pledged: ${money(pledgedTotal)}   Balance: ${money(balanceTotal)}` + (fund.target ? `   Target: ${money(fund.target)}` : "")));
+    $("fund").append(box);
+
+    if (isTreasurer) {
+      const row = el("div", "", "row");
+      const add = el("button", "+ Record a contribution", "primary"), details = el("button", "Edit treasurer details");
+      add.onclick = () => openGift(null);
+      details.onclick = () => {
+        const f = $("fundForm");
+        for (const k of ["treasurer_name", "phone", "phone_name", "target"]) f[k].value = fund[k];
+        $("fundError").textContent = "";
+        $("fundBox").showModal();
+      };
+      row.append(add, details);
+      $("fund").append(row);
+    }
+
+    if (gifts.data.length) {
+      const wrap = el("div", "", "tablewrap"), t = el("table", "", "fundtable");
+      const head = el("tr");
+      for (const h of ["No.", "Name", "Position", "Pledged", "Paid", "Balance"].concat(isTreasurer ? [""] : [])) head.append(el("th", h));
+      t.append(el("thead")); t.firstChild.append(head);
+      const body = el("tbody");
+      const rows = gifts.data.slice().sort((x, y) => new Date(x.created_at) - new Date(y.created_at));
+      rows.forEach((g, i) => {
+        const tr = el("tr");
+        tr.append(el("td", String(i + 1)), el("td", g.name), el("td", g.family_position || ""), el("td", money(g.pledge), "num"), el("td", money(g.amount), "num"), el("td", g.pledge - g.amount > 0 ? money(g.pledge - g.amount) : "✅ Cleared", "num"));
+        if (isTreasurer) {
+          const td = el("td"), edit = el("button", "Edit"), del = el("button", "Delete");
+          edit.onclick = () => openGift(g);
+          del.onclick = async () => {
+            if (!confirm(`Delete the record for ${g.name}?`)) return;
+            const { data, error } = await db.from("contributions").delete().eq("id", g.id).select();
+            if (error || !data.length) return alert("Could not delete.");
+            load();
+          };
+          td.append(edit, del); tr.append(td);
+        }
+        body.append(tr);
+      });
+      const foot = el("tfoot"), tr = el("tr", "", "total");
+      const th = el("th", "Totals"); th.colSpan = 3;
+      tr.append(th, el("th", money(pledgedTotal), "num"), el("th", money(paidTotal), "num"), el("th", money(balanceTotal), "num"));
+      if (isTreasurer) tr.append(el("th", ""));
+      foot.append(tr);
+      t.append(body, foot); wrap.append(t);
+      $("fund").append(wrap);
+    }
+  }
+
+  function openGift(g) {
+    gift = g;
+    const f = $("giftForm");
+    f.reset();
+    if (g) { f.elements.name.value = g.name; f.elements.position.value = g.family_position || ""; f.elements.pledge.value = g.pledge; f.elements.amount.value = g.amount; }
+    $("giftError").textContent = "";
+    $("giftBox").showModal();
   }
 
   function card(p) {
@@ -287,11 +383,33 @@
     $("account").close();
     alert("Your " + done.join(" and ") + " changed.");
   };
+  $("giftCancel").onclick = () => $("giftBox").close();
+  $("fundCancel").onclick = () => $("fundBox").close();
+  $("giftForm").onsubmit = async ev => {
+    ev.preventDefault();
+    const f = ev.target.elements;
+    const row = { name: f.name.value.trim(), family_position: f.position.value.trim(), pledge: Number(f.pledge.value), amount: Number(f.amount.value) || 0 };
+    const res = gift
+      ? await db.from("contributions").update(row).eq("id", gift.id).select()
+      : await db.from("contributions").insert(row).select();
+    if (res.error || !res.data.length) return $("giftError").textContent = "Could not save. Please try again.";
+    $("giftBox").close();
+    load();
+  };
+  $("fundForm").onsubmit = async ev => {
+    ev.preventDefault();
+    const f = ev.target.elements;
+    const row = { treasurer_name: f.treasurer_name.value.trim(), phone: f.phone.value.trim(), phone_name: f.phone_name.value.trim(), target: Number(f.target.value) || 0 };
+    const res = await db.from("fund").update(row).eq("id", 1).select();
+    if (res.error || !res.data.length) return $("fundError").textContent = "Could not save. Please try again.";
+    $("fundBox").close();
+    load();
+  };
   $("cancelBtn").onclick = () => $("editor").close();
   $("adminCancel").onclick = () => $("adminBox").close();
   $("tabs").onclick = e => { if (e.target.dataset.s) { section = e.target.dataset.s; load(); } };
   $("adminBtn").onclick = async () => {
-    if (!isAdmin) return $("adminBox").showModal();
+    if (!isAdmin && !isTreasurer) return $("adminBox").showModal();
     await db.auth.signOut();
     await whoAmI();
     load();
@@ -308,4 +426,23 @@
   };
 
   whoAmI().then(load);
+})();
+
+// Countdown to the memorial (27 Dec 2026, Nairobi time) and the map link
+(function () {
+  try {
+    const a = document.getElementById("mapLink");
+    if (a && window.CONFIG && CONFIG.MAPS_URL) a.href = CONFIG.MAPS_URL;
+    const el = document.getElementById("countdown");
+    if (!el) return;
+    const day = new Date("2026-12-27T00:00:00+03:00").getTime();
+    const tick = () => {
+      const now = Date.now();
+      const d = Math.ceil((day - now) / 86400000);
+      if (now >= day + 86400000) el.textContent = "Forever in our hearts";
+      else if (now >= day) el.textContent = "Today we remember them";
+      else el.textContent = d === 1 ? "Tomorrow" : d + " days to go";
+    };
+    tick(); setInterval(tick, 3600000);
+  } catch (e) {}
 })();

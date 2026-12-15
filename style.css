@@ -64,3 +64,27 @@ footer .link{color:#d9c48a}
   #cards{grid-template-columns:repeat(4,1fr)}
 }
 article img{cursor:zoom-in}
+
+/* Six tabs: let the bar slide on small phones */
+nav{overflow-x:auto}
+nav button{flex:1 0 auto;padding-left:8px;padding-right:8px}
+
+/* Countdown, directions, QR */
+.countdown{margin-top:8px!important;color:#c9a24b;font-weight:600;letter-spacing:.5px}
+.info{background:#fffdf7;border:1px solid #e6d29a;border-radius:12px;padding:14px;margin:14px 0;text-align:center}
+.info h3{margin:0 0 6px;font-family:"Playfair Display",Georgia,serif;color:#7a5c12}
+.info p{margin:6px 0}
+.mapbtn{display:inline-block;margin-top:6px;background:#0e0e12;color:#e8c872;border:1px solid #c9a24b;border-radius:8px;padding:10px 16px;text-decoration:none;font-weight:600}
+.qrbox img{display:block;margin:6px auto;border:1px solid #e6d29a;border-radius:8px}
+
+/* Contributions table */
+.tablewrap{overflow-x:auto;margin:14px 0}
+.fundtable{width:100%;border-collapse:collapse;background:#fff;font-size:.95em}
+.fundtable th,.fundtable td{border:1px solid #e6d29a;padding:8px 10px;text-align:left}
+.fundtable thead th{background:#0e0e12;color:#e8c872}
+.fundtable .num{text-align:right;white-space:nowrap}
+.fundtable tfoot th{background:#faf5e6}
+.fundtable tr.total:last-child th{background:#c9a24b;color:#0e0e12}
+.fundtable td button{margin:2px}
+@media (max-width:600px){.fundtable{font-size:.8em}.fundtable th,.fundtable td{padding:6px 4px}.fundtable td button{padding:4px 6px;font-size:.9em}}
+@media (max-width:600px){.fundtable th:first-child,.fundtable td:first-child{padding-left:3px;padding-right:3px}}
