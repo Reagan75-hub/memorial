@@ -79,6 +79,8 @@
     box.showModal(); f.focus();
   });
   const money = n => "KSh " + Number(n).toLocaleString("en-KE");
+  // An amount cell: small "KSh" in front of the number
+  const kshCell = (tag, n, cls) => { const c = document.createElement(tag); c.className = cls || ""; const k = document.createElement("span"); k.className = "ksh"; k.textContent = "KSh "; c.append(k, Number(n).toLocaleString("en-US")); return c; };
   const num = n => Number(n).toLocaleString("en-US");
 
   async function loadFund(mine) {
@@ -224,16 +226,16 @@
     }
 
     if (gifts.data.length) {
-      $("fund").append(el("p", "All amounts in KSh", "note"));
       const wrap = el("div", "", "tablewrap"), t = el("table", "", "fundtable");
       const head = el("tr");
-      for (const h of ["No.", "Name", "Position", "Pledged", "Paid", "Balance"].concat(isTreasurer ? [""] : [])) head.append(el("th", h));
+      for (const h of ["Name", "Position", "Pledged", "Paid", "Balance"].concat(isTreasurer ? [""] : [])) head.append(el("th", h));
       t.append(el("thead")); t.firstChild.append(head);
       const body = el("tbody");
       const rows = gifts.data.slice().sort((x, y) => new Date(x.created_at) - new Date(y.created_at));
       rows.forEach((g, i) => {
         const tr = el("tr");
-        tr.append(el("td", String(i + 1)), el("td", g.name), el("td", g.family_position || ""), el("td", num(g.pledge), "num"), el("td", num(g.amount), "num"), el("td", g.pledge - g.amount > 0 ? num(g.pledge - g.amount) : "Cleared", g.pledge - g.amount > 0 ? "num owing" : "num cleared"));
+        const owed = g.pledge - g.amount;
+        tr.append(el("td", g.name), el("td", g.family_position || ""), kshCell("td", g.pledge, "num"), kshCell("td", g.amount, "num"), owed > 0 ? kshCell("td", owed, "num owing") : el("td", "Cleared", "num cleared"));
         if (isTreasurer) {
           const td = el("td"), edit = el("button", "Edit"), del = el("button", "Delete");
           edit.onclick = () => openGift(g);
@@ -248,8 +250,8 @@
         body.append(tr);
       });
       const foot = el("tfoot"), tr = el("tr", "", "total");
-      const th = el("th", "Totals"); th.colSpan = 3;
-      tr.append(th, el("th", num(pledgedTotal), "num"), el("th", num(paidTotal), "num"), el("th", num(balanceTotal), "num"));
+      const th = el("th", "Totals"); th.colSpan = 2;
+      tr.append(th, kshCell("th", pledgedTotal, "num"), kshCell("th", paidTotal, "num"), kshCell("th", balanceTotal, "num"));
       if (isTreasurer) tr.append(el("th", ""));
       foot.append(tr);
       t.append(body, foot); wrap.append(t);
