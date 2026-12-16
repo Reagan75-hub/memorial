@@ -7,7 +7,7 @@
     family:   { intro: "Children, grandchildren and great-grandchildren. Add your household.", add: "Add family members", title: "Household, e.g. Family of ...", body: "Names and how they are related" },
     tributes: { intro: "Your messages and memories of Mikael and Magdalena.", add: "Add a tribute", title: "Title (optional)", body: "Your message" }
   };
-  let section = "home", editing = null, userId = null, isAdmin = false, isFamily = false, isTreasurer = false, loadNo = 0, gift = null, fund = null;
+  let section = "home", editing = null, userId = null, isAdmin = false, isFamily = false, isTreasurer = false, loadNo = 0, gift = null, fund = null, progPosts = [];
 
   const say = text => { $("status").textContent = text; };
   const cfg = window.CONFIG;
@@ -34,6 +34,7 @@
     }
     $("adminBtn").textContent = isAdmin ? "Sign out (admin)" : isTreasurer ? "Sign out (treasurer)" : "Admin / Treasurer sign in";
     $("accountBtn").hidden = !isAdmin;
+    $("noticeBtn").hidden = !isAdmin;
   }
 
   async function load() {
@@ -60,6 +61,8 @@
     if (error) return say("Could not load posts. Check your internet and refresh.");
     say(data.length ? "" : isFamily || isAdmin ? "Nothing here yet. Be the first to add." : "Nothing here yet.");
     $("list").replaceChildren(...data.map(card));
+    progPosts = section === "programme" ? data : [];
+    $("progTools").hidden = !progPosts.length || !(isFamily || isAdmin || isTreasurer);
   }
 
   const money = n => "KSh " + Number(n).toLocaleString("en-KE");
@@ -541,6 +544,80 @@
     load();
   };
 
+  // Printable / shareable Programme (Order of Service)
+  const drawProgramme = () => {
+    const W = 1000, S = 2, M = 70, textW = W - 2 * M, LH = 34;
+    const probe = document.createElement("canvas").getContext("2d");
+    const wrap = (ctx, text, font, width) => {
+      ctx.font = font; const out = [];
+      String(text).split("\n").forEach(par => {
+        let line = "";
+        par.split(" ").forEach(w => { const t = line ? line + " " + w : w; if (ctx.measureText(t).width > width && line) { out.push(line); line = w; } else line = t; });
+        out.push(line);
+      });
+      return out;
+    };
+    const items = progPosts.map((p, i) => ({
+      head: wrap(probe, (i + 1) + ".  " + (p.title || "Item"), "700 27px Georgia, serif", textW),
+      body: p.body ? wrap(probe, p.body, "22px Arial, sans-serif", textW - 30) : []
+    }));
+    let H = 330;
+    items.forEach(it => { H += it.head.length * 36 + it.body.length * LH + 40; });
+    H += 70;
+    const c = document.createElement("canvas"); c.width = W * S; c.height = H * S;
+    const x = c.getContext("2d"); x.scale(S, S); x.textBaseline = "alphabetic";
+    x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
+    x.fillStyle = "#0e0e12"; x.fillRect(0, 0, W, 10); x.fillStyle = "#c9a24b"; x.fillRect(0, 10, W, 4);
+    x.textAlign = "center"; x.fillStyle = "#7a5c12"; x.font = "italic 26px Georgia, serif"; x.fillText("In Loving Memory of", W / 2, 80);
+    x.fillStyle = "#0e0e12"; x.font = "700 44px Georgia, serif"; x.fillText("Mikael & Magdalena Oyugi", W / 2, 140);
+    x.font = "700 26px Arial, sans-serif"; x.fillStyle = "#7a5c12"; x.fillText("ORDER OF SERVICE", W / 2, 195);
+    x.font = "21px Arial, sans-serif"; x.fillStyle = "#444"; x.fillText("27 December 2026  ·  At the church, Awendo", W / 2, 232);
+    x.fillStyle = "#c9a24b"; x.fillRect(M, 260, textW, 3);
+    x.textAlign = "left"; let y = 315;
+    items.forEach(it => {
+      x.fillStyle = "#0e0e12"; x.font = "700 27px Georgia, serif";
+      it.head.forEach(l => { x.fillText(l, M, y); y += 36; });
+      x.fillStyle = "#333"; x.font = "22px Arial, sans-serif";
+      it.body.forEach(l => { x.fillText(l, M + 30, y); y += LH; });
+      y += 40;
+    });
+    x.textAlign = "center"; x.fillStyle = "#888"; x.font = "italic 17px Georgia, serif";
+    x.fillText("\"The memory of the just is blessed.\"  Proverbs 10:7", W / 2, H - 28);
+    return c;
+  };
+  const progBlob = () => new Promise(r => drawProgramme().toBlob(r, "image/png"));
+  const progBtns = [["🖨 Print", async () => {
+      document.body.classList.add("printing-prog");
+      window.addEventListener("afterprint", () => document.body.classList.remove("printing-prog"), { once: true });
+      window.print();
+    }], ["⬇ Photo", async () => {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(await progBlob()); a.download = "Oyugi-memorial-programme.png";
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+    }], ["📤 Share on WhatsApp", async () => {
+      const blob = await progBlob(), file = new File([blob], "Oyugi-memorial-programme.png", { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: "Memorial programme" }); } catch (e) {} }
+      else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.append(a); a.click(); a.remove(); alert("The photo was downloaded. Open WhatsApp and attach it."); }
+    }]];
+  progBtns.forEach(([label, fn], i) => { const b = el("button", label, i === 2 ? "primary" : ""); b.onclick = fn; $("progTools").append(b); });
+
+  // A short note under the countdown. Only the admin can change it.
+  const showNotice = text => { const n = $("notice"); n.textContent = text || ""; n.hidden = !text; };
+  const loadNotice = async () => {
+    try {
+      const { data, error } = await db.from("notice").select("message").eq("id", 1);
+      if (!error && data && data[0]) showNotice(data[0].message);
+    } catch (e) {}
+  };
+  $("noticeBtn").onclick = async () => {
+    const now = $("notice").hidden ? "" : $("notice").textContent;
+    const text = prompt("Write the note shown under the countdown (up to 200 letters). Leave empty to remove it.", now);
+    if (text === null) return;
+    const { data, error } = await db.from("notice").update({ message: text.trim().slice(0, 200) }).eq("id", 1).select();
+    if (error || !data || !data.length) return alert("Could not save the note. Make sure notice.sql was run in Supabase.");
+    showNotice(text.trim().slice(0, 200));
+  };
+  loadNotice();
+
   whoAmI().then(load);
 })();
 
@@ -552,13 +629,15 @@
     const el = document.getElementById("countdown");
     if (!el) return;
     const day = new Date("2026-12-27T00:00:00+03:00").getTime();
+    const box = (n, l) => `<span class="cd"><b>${String(n).padStart(2, "0")}</b><small>${l}</small></span>`;
     const tick = () => {
-      const now = Date.now();
-      const d = Math.ceil((day - now) / 86400000);
-      if (now >= day + 86400000) el.textContent = "Forever in our hearts";
-      else if (now >= day) el.textContent = "Today we remember them";
-      else el.textContent = d === 1 ? "Tomorrow" : d + " days to go";
+      const now = Date.now(), left = day - now;
+      if (now >= day + 86400000) { el.textContent = "Forever in our hearts"; return; }
+      if (left <= 0) { el.textContent = "Today we remember them"; return; }
+      const d = Math.floor(left / 86400000), h = Math.floor(left / 3600000) % 24, m = Math.floor(left / 60000) % 60, sec = Math.floor(left / 1000) % 60;
+      el.innerHTML = box(d, "days") + box(h, "hours") + box(m, "min") + box(sec, "sec");
+      el.setAttribute("aria-label", `${d} days, ${h} hours, ${m} minutes to go`);
     };
-    tick(); setInterval(tick, 3600000);
+    tick(); setInterval(tick, 1000);
   } catch (e) {}
 })();

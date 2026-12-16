@@ -111,3 +111,20 @@ nav button{flex:1 0 auto;padding-left:8px;padding-right:8px}
 .fundtable td.owing{color:#b3261e;font-weight:600}
 .fundtable td.cleared::before{content:"✔ "}
 @media (max-width:600px){.fundtable{font-size:.78em}.fundtable th,.fundtable td{padding:6px 3px}}
+
+/* Print the Programme as a clean sheet */
+@media print{
+  body.printing-prog{background:#fff}
+  body.printing-prog nav,body.printing-prog footer,body.printing-prog #hero,body.printing-prog #intro,body.printing-prog #status,body.printing-prog #addBtn,body.printing-prog #progTools,body.printing-prog article .row,body.printing-prog article .meta,body.printing-prog article img,body.printing-prog #countdown{display:none!important}
+  body.printing-prog header{background:#fff!important;border:0!important;color:#000!important}
+  body.printing-prog header *{color:#000!important}
+  body.printing-prog article{border:0!important;box-shadow:none!important;break-inside:avoid;background:#fff!important}
+}
+
+/* Live countdown */
+.countdown{display:flex;justify-content:center;gap:10px;margin-top:12px!important}
+.cd{min-width:58px;padding:6px 4px;border:1px solid #c9a24b;border-radius:8px;background:rgba(201,162,75,.08);text-align:center}
+.cd b{display:block;font-size:1.5rem;line-height:1.1;color:#e8c872;font-variant-numeric:tabular-nums;letter-spacing:0}
+.cd small{display:block;font-size:.65rem;font-weight:400;text-transform:uppercase;letter-spacing:1px;color:#c9a24b}
+
+.notice{max-width:36em;margin:12px auto 0!important;padding:0 14px;color:#f4ead0;font-size:.95rem;line-height:1.4;font-style:italic}
