@@ -65,6 +65,19 @@
     $("progTools").hidden = !progPosts.length || !(isFamily || isAdmin || isTreasurer);
   }
 
+  // A proper in-page question box (instead of the browser pop-up): it stays open until OK or Cancel
+  const ask = (title, help, opts = {}) => new Promise(resolve => {
+    const box = $("askBox"), line = $("askInput"), area = $("askArea"), f = opts.long ? area : line;
+    $("askTitle").textContent = title; $("askHelp").textContent = help || "";
+    line.hidden = !!opts.long; area.hidden = !opts.long;
+    f.value = opts.value || ""; f.maxLength = opts.max || 100;
+    let done = false;
+    const finish = v => { if (done) return; done = true; box.close(); if (document.activeElement) document.activeElement.blur(); resolve(v); };
+    $("askForm").onsubmit = e => { e.preventDefault(); finish(f.value); };
+    $("askCancel").onclick = () => finish(null);
+    box.onclose = () => finish(null);
+    box.showModal(); f.focus();
+  });
   const money = n => "KSh " + Number(n).toLocaleString("en-KE");
   const num = n => Number(n).toLocaleString("en-US");
 
@@ -203,7 +216,7 @@
         lines.push("", `*Total paid: KSh ${num(paidTotal)}*`, `Pledged: KSh ${num(pledgedTotal)}`, `Balance: KSh ${num(balanceTotal)}`);
         const text = lines.join("\n");
         try { await navigator.clipboard.writeText(text); alert("Copied. Open WhatsApp and paste it."); }
-        catch (e) { prompt("Copy this text:", text); }
+        catch (e) { await ask("Copy this text", "Press and hold the text, choose Copy, then paste it in WhatsApp.", { long: true, value: text, max: 3000 }); }
       };
       share.append(shareBtn, pngBtn, textBtn);
       if (isTreasurer) share.append(csvBtn);
@@ -433,8 +446,8 @@
 
   $("addBtn").onclick = () => openEditor(null);
   $("familyBtn").onclick = async () => {
-    const code = prompt("Enter the family code");
-    if (!code) return;
+    const code = await ask("Family code", "Enter the code you were given by the family.");
+    if (!code || !code.trim()) return;
     if (!userId) {
       const { error } = await db.auth.signInAnonymously();
       if (error) return alert("Could not start. Please try again in a few minutes.");
@@ -453,8 +466,8 @@
     scrollTo(0, 0);
   };
   const joinTreasurer = async () => {
-    const code = prompt("Enter the treasurer code");
-    if (!code) return;
+    const code = await ask("Treasurer code", "Enter the treasurer code.");
+    if (!code || !code.trim()) return;
     if (!userId) {
       const { error } = await db.auth.signInAnonymously();
       if (error) return alert("Could not start. Please try again in a few minutes.");
@@ -610,7 +623,7 @@
   };
   $("noticeBtn").onclick = async () => {
     const now = $("notice").hidden ? "" : $("notice").textContent;
-    const text = prompt("Write the note shown under the countdown (up to 200 letters). Leave empty to remove it.", now);
+    const text = await ask("Note under the countdown", "Up to 200 letters. Leave it empty and press OK to remove the note.", { long: true, value: now, max: 200 });
     if (text === null) return;
     const { data, error } = await db.from("notice").update({ message: text.trim().slice(0, 200) }).eq("id", 1).select();
     if (error || !data || !data.length) return alert("Could not save the note. Make sure notice.sql was run in Supabase.");
@@ -640,4 +653,26 @@
     };
     tick(); setInterval(tick, 1000);
   } catch (e) {}
+})();
+
+// Phone Back button closes an open box instead of leaving the site
+(function () {
+  let depth = 0;
+  const byBack = new Set();
+  const show = HTMLDialogElement.prototype.showModal;
+  HTMLDialogElement.prototype.showModal = function () {
+    show.call(this);
+    history.pushState({ dlg: 1 }, ""); depth++;
+  };
+  document.addEventListener("close", e => {
+    if (!(e.target instanceof HTMLDialogElement)) return;
+    if (byBack.delete(e.target)) return;
+    if (document.querySelector("dialog[open]") || depth <= 0) return;
+    const n = depth; depth = 0; history.go(-n);
+  }, true);
+  window.addEventListener("popstate", () => {
+    const d = document.querySelector("dialog[open]");
+    if (d) { byBack.add(d); depth = Math.max(0, depth - 1); d.close(); }
+    else depth = 0;
+  });
 })();
