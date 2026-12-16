@@ -228,14 +228,14 @@
     if (gifts.data.length) {
       const wrap = el("div", "", "tablewrap"), t = el("table", "", "fundtable");
       const head = el("tr");
-      for (const h of ["Name", "Position", "Pledged", "Paid", "Balance"].concat(isTreasurer ? [""] : [])) head.append(el("th", h));
+      for (const h of ["No.", "Name", "Position", "Pledged", "Paid", "Balance"].concat(isTreasurer ? [""] : [])) head.append(el("th", h));
       t.append(el("thead")); t.firstChild.append(head);
       const body = el("tbody");
       const rows = gifts.data.slice().sort((x, y) => new Date(x.created_at) - new Date(y.created_at));
       rows.forEach((g, i) => {
         const tr = el("tr");
         const owed = g.pledge - g.amount;
-        tr.append(el("td", g.name), el("td", g.family_position || ""), kshCell("td", g.pledge, "num"), kshCell("td", g.amount, "num"), owed > 0 ? kshCell("td", owed, "num owing") : el("td", "Cleared", "num cleared"));
+        tr.append(el("td", String(i + 1), "no"), el("td", g.name), el("td", g.family_position || ""), kshCell("td", g.pledge, "num"), kshCell("td", g.amount, "num"), owed > 0 ? kshCell("td", owed, "num owing") : el("td", "Cleared", "num cleared"));
         if (isTreasurer) {
           const td = el("td"), edit = el("button", "Edit"), del = el("button", "Delete");
           edit.onclick = () => openGift(g);
@@ -250,7 +250,7 @@
         body.append(tr);
       });
       const foot = el("tfoot"), tr = el("tr", "", "total");
-      const th = el("th", "Totals"); th.colSpan = 2;
+      const th = el("th", "Totals"); th.colSpan = 3;
       tr.append(th, kshCell("th", pledgedTotal, "num"), kshCell("th", paidTotal, "num"), kshCell("th", balanceTotal, "num"));
       if (isTreasurer) tr.append(el("th", ""));
       foot.append(tr);
