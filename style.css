@@ -130,9 +130,7 @@ nav button{flex:1 0 auto;padding-left:8px;padding-right:8px}
 .notice{max-width:36em;margin:12px auto 0!important;padding:0 14px;color:#f4ead0;font-size:.95rem;line-height:1.4;font-style:italic}
 
 /* Table: small KSh, compact buttons, buttons row wraps */
-.ksh{font-size:.72em;font-weight:600;color:#7a5c12;letter-spacing:.3px}
-.fundtable tfoot .ksh{color:#0e0e12}
-.fundtable td .ksh{opacity:.9}
+.ksh{font-size:.72em;font-weight:700;color:inherit;letter-spacing:.3px}
 .sharerow{flex-wrap:wrap}
 .sharerow button{flex:1 1 auto;padding:7px 8px;font-size:.8rem}
 .fundtable td button{padding:3px 7px;font-size:.78rem;min-height:0;display:block;margin:2px 0}
