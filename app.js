@@ -36,6 +36,7 @@
     $("accountBtn").hidden = !isAdmin;
     $("noticeBtn").hidden = !isAdmin;
     $("cdShareBtn").hidden = !isAdmin;
+    if (isAdmin) loadStats(); else $("stats").hidden = true;
   }
 
   async function load() {
@@ -688,9 +689,37 @@
     }
   };
 
+  // Visit counter: one small row per day, no names. Admin and treasurer visits are not counted.
+  const trackVisit = async () => {
+    if (isAdmin || isTreasurer) return;
+    try {
+      const day = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
+      if (localStorage.getItem("visitDay") === day) return;
+      const isNew = !localStorage.getItem("seenBefore");
+      const { error } = await db.rpc("record_visit", { is_new: isNew });
+      if (error) return;
+      localStorage.setItem("visitDay", day); localStorage.setItem("seenBefore", "1");
+    } catch (e) {}
+  };
+  const loadStats = async () => {
+    const box = $("stats");
+    try {
+      const { data, error } = await db.rpc("visit_stats");
+      if (error || !data) { box.hidden = true; return; }
+      const looked = Math.max(Number(data.unique) - Number(data.joined), 0);
+      box.replaceChildren();
+      const top = el("p", "", "statline");
+      [["Visited", data.unique], ["Joined as family", data.joined], ["Only looked", looked], ["Today", data.today]].forEach(([l, v]) => { const b = el("span", "", "stat"); b.append(el("b", String(v)), el("small", l)); top.append(b); });
+      const fmt = d => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+      const days = (data.days || []).map(x => fmt(x.day) + ": " + x.visits).join("  |  ");
+      box.append(top, el("p", days ? "Daily visits: " + days : "No visits recorded yet.", "statdays"));
+      box.hidden = false;
+    } catch (e) { box.hidden = true; }
+  };
+
   loadNotice();
 
-  whoAmI().then(load);
+  whoAmI().then(load).then(trackVisit);
 })();
 
 // Countdown to the memorial (27 Dec 2026, Nairobi time) and the map link

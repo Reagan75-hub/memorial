@@ -146,3 +146,12 @@ nav button{flex:1 0 auto;padding-left:8px;padding-right:8px}
 
 .cdshare{display:block;margin:14px auto 0;background:transparent;color:#e8c872;border:1px solid #c9a24b;border-radius:8px;padding:7px 14px;font-size:.85rem;cursor:pointer}
 .cdshare[hidden]{display:none}
+
+/* Admin-only usage panel */
+.stats{margin:16px auto 0;max-width:34em;padding:12px;border:1px solid #c9a24b;border-radius:10px;background:rgba(201,162,75,.08);color:#f4ead0}
+.stats[hidden]{display:none}
+.statline{display:flex;justify-content:space-around;gap:6px;margin:0}
+.stat{text-align:center}
+.stat b{display:block;font-size:1.5rem;color:#e8c872;line-height:1.1}
+.stat small{display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.5px;color:#c9a24b}
+.statdays{margin:10px 0 0;font-size:.8rem;text-align:center;color:#ddd}
