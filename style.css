@@ -96,3 +96,18 @@ nav button{flex:1 0 auto;padding-left:8px;padding-right:8px}
   body.printing-fund #fund::before{content:"Mikael & Magdalena Oyugi memorial: contributions";display:block;font:700 18pt Georgia,serif;margin-bottom:10pt}
   body.printing-fund .fundtable td button,body.printing-fund .fundtable th:last-child:empty{display:none}
 }
+
+/* Contributions: summary lines, compact share buttons, tidy table */
+.sums{margin:10px 0 4px}
+.sumline{display:flex;justify-content:space-between;align-items:baseline;padding:7px 2px;border-bottom:1px dashed #e6d29a;font-size:1.02em}
+.sumline:last-child{border-bottom:0}
+.sumline strong{font-size:1.1em;color:#0e0e12}
+.sumline.paid strong{color:#1b7a3a}
+.sumline.bal strong{color:#b3261e}
+.sharerow{gap:6px}
+.sharerow button{flex:1;min-height:0;padding:8px 6px;font-size:.85rem;line-height:1.2;white-space:nowrap;border-radius:8px}
+.note{margin:10px 6px 0;font-size:.85em;color:#7a5c12;font-style:italic}
+.fundtable td.cleared{color:#1b7a3a;font-weight:700}
+.fundtable td.owing{color:#b3261e;font-weight:600}
+.fundtable td.cleared::before{content:"✔ "}
+@media (max-width:600px){.fundtable{font-size:.78em}.fundtable th,.fundtable td{padding:6px 3px}}

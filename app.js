@@ -63,6 +63,7 @@
   }
 
   const money = n => "KSh " + Number(n).toLocaleString("en-KE");
+  const num = n => Number(n).toLocaleString("en-US");
 
   async function loadFund(mine) {
     $("intro").textContent = "Family contributions towards the memorial. Send by M-Pesa, and the treasurer records what each person has paid.";
@@ -91,7 +92,13 @@
     const pledgedTotal = gifts.data.reduce((t, g) => t + g.pledge, 0);
     const paidTotal = gifts.data.reduce((t, g) => t + g.amount, 0);
     const balanceTotal = gifts.data.reduce((t, g) => t + Math.max(g.pledge - g.amount, 0), 0);
-    box.append(el("p", `Paid so far: ${money(paidTotal)}   Pledged: ${money(pledgedTotal)}   Balance: ${money(balanceTotal)}` + (fund.target ? `   Target: ${money(fund.target)}` : "")));
+    const sums = el("div", "", "sums");
+    const sumLine = (label, value, cls) => { const r = el("div", "", "sumline" + (cls ? " " + cls : "")); r.append(el("span", label), el("strong", value)); sums.append(r); };
+    sumLine("Paid so far", money(paidTotal), "paid");
+    sumLine("Pledged", money(pledgedTotal));
+    sumLine("Balance", money(balanceTotal), "bal");
+    if (fund.target) sumLine("Target", money(fund.target));
+    box.append(sums);
     $("fund").append(box);
 
     if (isTreasurer) {
@@ -112,8 +119,8 @@
       const today = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
       const bal = g => Math.max(g.pledge - g.amount, 0);
       const num = n => Number(n).toLocaleString("en-US");
-      const share = el("div", "", "row");
-      const csvBtn = el("button", "Excel file"), shareBtn = el("button", "Send photo to a group", "primary"), pngBtn = el("button", "Download as photo"), waBtn = el("button", "Share on WhatsApp");
+      const share = el("div", "", "row sharerow");
+      const csvBtn = el("button", "⬇ Excel"), textBtn = el("button", "📋 Copy text"), shareBtn = el("button", "📤 Share on WhatsApp", "primary"), pngBtn = el("button", "⬇ Photo");
       // Draws the contributions table as a picture (canvas), used for the PNG and the PDF
       const drawSheet = () => {
         const W = 1000, S = 2, rowH = 52, cols = [60, 300, 190, 150, 150, 150];
@@ -169,7 +176,7 @@
       shareBtn.onclick = async () => {
         const blob = await pngBlob(), file = new File([blob], "Oyugi-memorial-contributions.png", { type: "image/png" });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          try { await navigator.share({ files: [file], title: "Memorial contributions" }); }
+          try { await navigator.share({ files: [file], title: "Memorial contributions", text: "Mikael & Magdalena Oyugi memorial: contributions as at " + today + ". Paid KSh " + num(paidTotal) + ", balance KSh " + num(balanceTotal) + "." }); }
           catch (e) { /* closed without sending */ }
         } else {
           save(blob, "Oyugi-memorial-contributions.png");
@@ -187,18 +194,21 @@
         a.href = URL.createObjectURL(blob); a.download = "Oyugi-memorial-contributions.csv";
         document.body.append(a); a.click(); a.remove();
       };
-      waBtn.onclick = () => {
+      textBtn.onclick = async () => {
         const lines = ["*Mikael & Magdalena Oyugi memorial: contributions*", "As at " + today, ""];
-        gifts.data.forEach((g, i) => lines.push(`${i + 1}. ${g.name}${g.family_position ? " (" + g.family_position + ")" : ""}: paid ${num(g.amount)} of ${num(g.pledge)}` + (bal(g) ? `, balance ${num(bal(g))}` : " ✅")));
+        gifts.data.forEach((g, i) => lines.push(`${i + 1}. ${g.name}${g.family_position ? " (" + g.family_position + ")" : ""}: paid ${num(g.amount)} of ${num(g.pledge)}` + (bal(g) ? `, balance ${num(bal(g))}` : " (cleared)")));
         lines.push("", `*Total paid: KSh ${num(paidTotal)}*`, `Pledged: KSh ${num(pledgedTotal)}`, `Balance: KSh ${num(balanceTotal)}`);
-        if (fund.phone) lines.push("", `Send to treasurer ${fund.treasurer_name || ""}: ${fund.phone}`);
-        window.open("https://wa.me/?text=" + encodeURIComponent(lines.join("\n")), "_blank");
+        const text = lines.join("\n");
+        try { await navigator.clipboard.writeText(text); alert("Copied. Open WhatsApp and paste it."); }
+        catch (e) { prompt("Copy this text:", text); }
       };
-      share.append(shareBtn, pngBtn, waBtn, csvBtn);
+      share.append(shareBtn, pngBtn, textBtn);
+      if (isTreasurer) share.append(csvBtn);
       $("fund").append(share);
     }
 
     if (gifts.data.length) {
+      $("fund").append(el("p", "All amounts in KSh", "note"));
       const wrap = el("div", "", "tablewrap"), t = el("table", "", "fundtable");
       const head = el("tr");
       for (const h of ["No.", "Name", "Position", "Pledged", "Paid", "Balance"].concat(isTreasurer ? [""] : [])) head.append(el("th", h));
@@ -207,7 +217,7 @@
       const rows = gifts.data.slice().sort((x, y) => new Date(x.created_at) - new Date(y.created_at));
       rows.forEach((g, i) => {
         const tr = el("tr");
-        tr.append(el("td", String(i + 1)), el("td", g.name), el("td", g.family_position || ""), el("td", money(g.pledge), "num"), el("td", money(g.amount), "num"), el("td", g.pledge - g.amount > 0 ? money(g.pledge - g.amount) : "✅ Cleared", "num"));
+        tr.append(el("td", String(i + 1)), el("td", g.name), el("td", g.family_position || ""), el("td", num(g.pledge), "num"), el("td", num(g.amount), "num"), el("td", g.pledge - g.amount > 0 ? num(g.pledge - g.amount) : "Cleared", g.pledge - g.amount > 0 ? "num owing" : "num cleared"));
         if (isTreasurer) {
           const td = el("td"), edit = el("button", "Edit"), del = el("button", "Delete");
           edit.onclick = () => openGift(g);
@@ -223,7 +233,7 @@
       });
       const foot = el("tfoot"), tr = el("tr", "", "total");
       const th = el("th", "Totals"); th.colSpan = 3;
-      tr.append(th, el("th", money(pledgedTotal), "num"), el("th", money(paidTotal), "num"), el("th", money(balanceTotal), "num"));
+      tr.append(th, el("th", num(pledgedTotal), "num"), el("th", num(paidTotal), "num"), el("th", num(balanceTotal), "num"));
       if (isTreasurer) tr.append(el("th", ""));
       foot.append(tr);
       t.append(body, foot); wrap.append(t);
