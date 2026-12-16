@@ -143,3 +143,6 @@ nav button{flex:1 0 auto;padding-left:8px;padding-right:8px}
 .fundtable thead th{position:sticky;top:0;z-index:2}
 .fundtable tfoot th{position:sticky;bottom:0;z-index:2}
 .fundtable td.no{width:1%;text-align:center;color:#7a5c12;font-weight:600}
+
+.cdshare{display:block;margin:14px auto 0;background:transparent;color:#e8c872;border:1px solid #c9a24b;border-radius:8px;padding:7px 14px;font-size:.85rem;cursor:pointer}
+.cdshare[hidden]{display:none}

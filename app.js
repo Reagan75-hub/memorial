@@ -35,6 +35,7 @@
     $("adminBtn").textContent = isAdmin ? "Sign out (admin)" : isTreasurer ? "Sign out (treasurer)" : "Admin / Treasurer sign in";
     $("accountBtn").hidden = !isAdmin;
     $("noticeBtn").hidden = !isAdmin;
+    $("cdShareBtn").hidden = !isAdmin;
   }
 
   async function load() {
@@ -631,6 +632,62 @@
     if (error || !data || !data.length) return alert("Could not save the note. Make sure notice.sql was run in Supabase.");
     showNotice(text.trim().slice(0, 200));
   };
+  // Admin only: a picture of the header with the countdown, to send to the group
+  const drawCountdown = async () => {
+    try { await Promise.all([document.fonts.load('60px "Great Vibes"'), document.fonts.load('700 50px "Playfair Display"')]); } catch (e) {}
+    const W = 1000, S = 2, note = $("notice").hidden ? "" : $("notice").textContent;
+    const probe = document.createElement("canvas").getContext("2d");
+    const wrapText = (ctx, text, font, width) => {
+      ctx.font = font; const out = []; let line = "";
+      String(text).split(" ").forEach(w => { const t = line ? line + " " + w : w; if (ctx.measureText(t).width > width && line) { out.push(line); line = w; } else line = t; });
+      if (line) out.push(line); return out;
+    };
+    const noteLines = note ? wrapText(probe, note, "italic 30px Georgia, serif", 820) : [];
+    const H = 800 + (noteLines.length ? noteLines.length * 42 + 50 : 0);
+    const c = document.createElement("canvas"); c.width = W * S; c.height = H * S;
+    const x = c.getContext("2d"); x.scale(S, S); x.textAlign = "center"; x.textBaseline = "alphabetic";
+    x.fillStyle = "#0e0e12"; x.fillRect(0, 0, W, H);
+    x.strokeStyle = "#c9a24b"; x.lineWidth = 3; x.strokeRect(24, 24, W - 48, H - 48);
+    x.strokeStyle = "rgba(201,162,75,.4)"; x.lineWidth = 1; x.strokeRect(36, 36, W - 72, H - 72);
+    x.fillStyle = "#c9a24b"; x.font = '84px "Great Vibes", cursive'; x.fillText("In Loving Memory of", W / 2, 190);
+    x.fillStyle = "#fff"; x.font = '700 62px "Playfair Display", Georgia, serif'; x.fillText("Mikael & Magdalena", W / 2, 290); x.fillText("Oyugi", W / 2, 365);
+    x.fillStyle = "#ddd"; x.font = "28px Arial, sans-serif"; x.fillText("Family memorial  ·  27 December 2026", W / 2, 430);
+    x.fillText("At the church, Awendo", W / 2, 470);
+    const left = new Date("2026-12-27T00:00:00+03:00").getTime() - Date.now();
+    let y = 520;
+    if (left > 0) {
+      const v = [Math.floor(left / 86400000), Math.floor(left / 3600000) % 24, Math.floor(left / 60000) % 60], lab = ["DAYS", "HOURS", "MIN"];
+      v.forEach((n, i) => {
+        const bx = 100 + i * 290, bw = 250;
+        x.fillStyle = "rgba(201,162,75,.12)"; x.beginPath(); x.roundRect(bx, y, bw, 190, 20); x.fill();
+        x.strokeStyle = "#c9a24b"; x.lineWidth = 2; x.stroke();
+        x.fillStyle = "#e8c872"; x.font = "700 100px Arial, sans-serif"; x.fillText(String(n).padStart(2, "0"), bx + bw / 2, y + 115);
+        x.fillStyle = "#c9a24b"; x.font = "26px Arial, sans-serif"; x.fillText(lab[i], bx + bw / 2, y + 162);
+      });
+      y += 190;
+    } else {
+      x.fillStyle = "#e8c872"; x.font = "700 56px Georgia, serif"; x.fillText(left > -86400000 ? "Today we remember them" : "Forever in our hearts", W / 2, y + 90); y += 120;
+    }
+    if (noteLines.length) {
+      x.fillStyle = "#f4ead0"; x.font = "italic 30px Georgia, serif"; y += 70;
+      noteLines.forEach(l => { x.fillText(l, W / 2, y); y += 42; });
+    }
+    x.fillStyle = "#c9a24b"; x.font = "26px Arial, sans-serif"; x.fillText("memorial.reagom.top", W / 2, H - 66);
+    return { canvas: c, days: Math.max(0, Math.floor(left / 86400000)) };
+  };
+  $("cdShareBtn").onclick = async () => {
+    const { canvas, days } = await drawCountdown();
+    const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
+    const file = new File([blob], "Oyugi-memorial-countdown.png", { type: "image/png" });
+    const text = (days ? days + " days to go. " : "") + "Mikael & Magdalena Oyugi family memorial, 27 December 2026. memorial.reagom.top";
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: "Memorial countdown", text }); } catch (e) {} }
+    else {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name;
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+      alert("The picture was downloaded. Open WhatsApp and attach it.");
+    }
+  };
+
   loadNotice();
 
   whoAmI().then(load);
