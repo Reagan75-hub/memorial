@@ -155,3 +155,9 @@ nav button{flex:1 0 auto;padding-left:8px;padding-right:8px}
 .stat b{display:block;font-size:1.5rem;color:#e8c872;line-height:1.1}
 .stat small{display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.5px;color:#c9a24b}
 .statdays{margin:10px 0 0;font-size:.8rem;text-align:center;color:#ddd}
+
+/* PDF shown inside a post */
+.pdfbox{margin-bottom:10px}
+.pdfpages{display:flex;flex-direction:column;gap:10px}
+.pdfpage{width:100%;height:auto;border:1px solid #e6d29a;border-radius:6px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.pdfstatus{color:#7a5c12;font-style:italic}

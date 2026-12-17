@@ -270,6 +270,58 @@
     $("giftBox").showModal();
   }
 
+  // Shows the pages of a PDF right inside the post (pdf.js is loaded only when a PDF is on the page)
+  let pdfLib = null;
+  const loadPdfLib = () => pdfLib || (pdfLib = new Promise((resolve, reject) => {
+    if (window.pdfjsLib) return resolve(window.pdfjsLib);
+    const sc = document.createElement("script");
+    sc.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+    sc.onload = () => {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      resolve(window.pdfjsLib);
+    };
+    sc.onerror = () => { pdfLib = null; reject(new Error("pdf.js did not load")); };
+    document.head.append(sc);
+  }));
+  function pdfViewer(url) {
+    const box = el("div", "", "pdfbox");
+    const pages = el("div", "", "pdfpages");
+    const status = el("p", "Loading the PDF...", "pdfstatus");
+    const bar = el("div", "", "row");
+    const open = el("a", "Open PDF in a new tab"); open.href = url; open.target = "_blank"; open.rel = "noopener";
+    bar.append(open);
+    box.append(status, pages, bar);
+    const FIRST = 6;
+    (async () => {
+      try {
+        const lib = await loadPdfLib();
+        const doc = await lib.getDocument(url).promise;
+        const draw = async n => {
+          const page = await doc.getPage(n);
+          const width = Math.max(box.clientWidth || 320, 280);
+          const base = page.getViewport({ scale: 1 });
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const vp = page.getViewport({ scale: (width / base.width) * dpr });
+          const c = document.createElement("canvas");
+          c.width = vp.width; c.height = vp.height; c.className = "pdfpage";
+          await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+          pages.append(c);
+        };
+        const last = Math.min(doc.numPages, FIRST);
+        for (let n = 1; n <= last; n++) await draw(n);
+        status.remove();
+        if (doc.numPages > last) {
+          const more = el("button", `Show the other ${doc.numPages - last} pages`);
+          more.onclick = async () => { more.disabled = true; more.textContent = "Loading..."; for (let n = last + 1; n <= doc.numPages; n++) await draw(n); more.remove(); };
+          bar.prepend(more);
+        }
+      } catch (e) {
+        status.textContent = "Could not show the PDF here. Use the link below to open it.";
+      }
+    })();
+    return box;
+  }
+
   function card(p) {
     const a = el("article");
     if (p.image_path && /\.(jpg|jpeg|png|gif|webp)$/.test(p.image_path)) {
@@ -280,6 +332,8 @@
       img.title = "Click to see it full size";
       img.onclick = () => window.open(img.src, "_blank", "noopener");
       a.append(img);
+    } else if (p.image_path && /\.pdf$/i.test(p.image_path)) {
+      a.append(pdfViewer(photoUrl(p.image_path)));
     } else if (p.image_path) {
       const link = el("a", `Open ${p.image_path.split(".").pop().toUpperCase()} file`);
       link.href = photoUrl(p.image_path);
