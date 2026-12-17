@@ -61,9 +61,10 @@
   <form id="postForm">
     <h2 id="formTitle">Add</h2>
     <label>Your name<input name="author_name" required maxlength="80"></label>
-    <label>Language you are writing in
+    <label id="langRow">Language you are writing in
       <select name="language"><option>English</option><option>Kiswahili</option><option>Dholuo</option><option>Other</option></select>
     </label>
+    <label id="timeRow" hidden>Time (optional)<input name="prog_time" maxlength="30" placeholder="e.g. 10:00 am"></label>
     <label><span id="titleLabel">Title (optional)</span><input name="title" maxlength="150"></label>
     <label><span id="bodyLabel">Your words</span><textarea name="body" rows="5" maxlength="5000"></textarea></label>
     <label>Photo or file (optional)<input type="file" name="photo" accept="image/*,.heic,.pdf,.txt,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.mp3,.m4a,.ogg,.mp4,.3gp"></label>

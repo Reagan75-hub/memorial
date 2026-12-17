@@ -161,3 +161,20 @@ nav button{flex:1 0 auto;padding-left:8px;padding-right:8px}
 .pdfpages{display:flex;flex-direction:column;gap:10px}
 .pdfpage{width:100%;height:auto;border:1px solid #e6d29a;border-radius:6px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .pdfstatus{color:#7a5c12;font-style:italic}
+
+/* Programme table */
+.progtable{width:100%;border-collapse:collapse;background:#fff}
+.progtable th,.progtable td{border:1px solid #e6d29a;padding:9px 8px;text-align:left;vertical-align:top}
+.progtable thead th{background:#0e0e12;color:#e8c872;font-size:.85rem}
+.progtable tbody tr:nth-child(even){background:#faf5e6}
+.progtable td.no{width:1%;text-align:center;color:#7a5c12;font-weight:700}
+.progtable td.ptime{white-space:nowrap;font-weight:700;color:#7a5c12;width:1%}
+.pitem{font-family:"Playfair Display",Georgia,serif;font-weight:700;font-size:1.05em}
+.pdet{margin-top:3px;font-size:.9em;color:#333;white-space:pre-line}
+.pmeta{margin-top:4px;font-size:.72em;color:#888}
+.progtable td.acts{white-space:nowrap}
+.progtable td.acts button{display:inline-block;margin:2px;padding:3px 8px;font-size:.78rem;min-height:0}
+.progtable td.acts button.mv{padding:3px 9px;font-weight:700}
+.progtable td.acts button:disabled{opacity:.35}
+@media (max-width:600px){.progtable td.acts{white-space:normal}.progtable th,.progtable td{padding:7px 5px}}
+@media print{body.printing-prog .progtable .acts,body.printing-prog .progtable th:last-child:empty,body.printing-prog .progtable .pmeta{display:none!important}}

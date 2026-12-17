@@ -2,7 +2,7 @@
   const $ = id => document.getElementById(id);
   const SECTIONS = {
     home:     { intro: "Stories about their life: where they were born, their work, their faith, what they taught us.", add: "Add a story", title: "Title (optional)", body: "The story" },
-    programme: { intro: "Order of service, 27 December 2026.", add: "Add the order of service", title: "Heading, e.g. Order of Service", body: "Times and activities, one per line" },
+    programme: { intro: "Order of service, 27 December 2026. Add each item with its time, and use the arrows to put items in order.", add: "Add a programme item", title: "Programme item, e.g. Entrance hymn", body: "Details / person responsible (optional)" },
     gallery:  { intro: "Family photos, old and new. Please say who is in the photo and the year, if you know.", add: "Add a photo", title: "Year or occasion (optional)", body: "Who is in the photo?" },
     family:   { intro: "Children, grandchildren and great-grandchildren. Add your household.", add: "Add family members", title: "Household, e.g. Family of ...", body: "Names and how they are related" },
     tributes: { intro: "Your messages and memories of Mikael and Magdalena.", add: "Add a tribute", title: "Title (optional)", body: "Your message" }
@@ -58,12 +58,25 @@
     document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.s === section));
     $("list").replaceChildren();
     say("Loading…");
-    const { data, error } = await db.from("posts").select("*").eq("section", section).order("created_at", { ascending: section === "programme" });
+    let q = db.from("posts").select("*").eq("section", section);
+    q = section === "programme" ? q.order("sort_order", { ascending: true }).order("created_at", { ascending: true }) : q.order("created_at", { ascending: false });
+    let { data, error } = await q;
+    if (error && section === "programme") {   // the programme.sql step has not been run yet: fall back to the old order
+      ({ data, error } = await db.from("posts").select("*").eq("section", section).order("created_at", { ascending: true }));
+    }
     if (mine !== loadNo) return;   // another tab was opened meanwhile
     if (error) return say("Could not load posts. Check your internet and refresh.");
     say(data.length ? "" : isFamily || isAdmin ? "Nothing here yet. Be the first to add." : "Nothing here yet.");
-    $("list").replaceChildren(...data.map(card));
-    progPosts = section === "programme" ? data : [];
+    if (section === "programme") {
+      progPosts = data.filter(p => !p.image_path);
+      const parts = [];
+      if (progPosts.length) parts.push(progTable(progPosts));
+      parts.push(...data.filter(p => p.image_path).map(card));
+      $("list").replaceChildren(...parts);
+    } else {
+      progPosts = [];
+      $("list").replaceChildren(...data.map(card));
+    }
     $("progTools").hidden = !progPosts.length || !(isFamily || isAdmin || isTreasurer);
   }
 
@@ -360,6 +373,49 @@
     return a;
   }
 
+  // The programme as a table: No., Time, Item (with details), and the arrows/Edit/Delete for the family
+  async function moveItem(i, dir) {
+    const j = i + dir;
+    if (j < 0 || j >= progPosts.length) return;
+    const arr = progPosts.slice();
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+    const jobs = [];
+    arr.forEach((p, k) => { if (p.sort_order !== (k + 1) * 10) jobs.push(db.from("posts").update({ sort_order: (k + 1) * 10 }).eq("id", p.id).select()); });
+    const res = await Promise.all(jobs);
+    if (res.some(r => r.error || !r.data.length)) alert("Could not change the order. Please try again.");
+    load();
+  }
+  function progTable(items) {
+    const canEdit = isFamily || isAdmin;
+    const wrap = el("div", "", "tablewrap"), t = el("table", "", "progtable");
+    const head = el("tr");
+    ["No.", "Time", "Programme item"].concat(canEdit ? [""] : []).forEach(h => head.append(el("th", h)));
+    const thead = el("thead"); thead.append(head);
+    const body = el("tbody");
+    items.forEach((p, i) => {
+      const tr = el("tr");
+      const info = el("td");
+      info.append(el("div", p.title || "", "pitem"));
+      if (p.body) info.append(el("div", p.body, "pdet"));
+      info.append(el("div", `Added by ${p.author_name}`, "pmeta"));
+      tr.append(el("td", String(i + 1), "no"), el("td", p.prog_time || "", "ptime"), info);
+      if (canEdit) {
+        const td = el("td", "", "acts");
+        const up = el("button", "↑", "mv"), down = el("button", "↓", "mv");
+        up.title = "Move up"; down.title = "Move down";
+        up.disabled = i === 0; down.disabled = i === items.length - 1;
+        up.onclick = () => moveItem(i, -1); down.onclick = () => moveItem(i, 1);
+        const edit = el("button", "Edit"); edit.onclick = () => openEditor(p);
+        td.append(up, down, edit);
+        if (p.user_id === userId || isAdmin) { const del = el("button", "Delete"); del.onclick = () => remove(p); td.append(del); }
+        tr.append(td);
+      }
+      body.append(tr);
+    });
+    t.append(thead, body); wrap.append(t);
+    return wrap;
+  }
+
   async function remove(p) {
     if (!confirm("Are you sure you want to delete this? It cannot be undone.")) return;
     const { data, error } = await db.from("posts").delete().eq("id", p.id).select();
@@ -383,6 +439,9 @@
     f.language.value = p?.language ?? "English";
     f.title.value = p?.title ?? "";
     f.body.value = p?.body ?? "";
+    const isProg = section === "programme";
+    $("timeRow").hidden = !isProg; $("langRow").hidden = isProg;
+    f.prog_time.value = p?.prog_time ?? "";
     // When correcting someone else's post, keep their name and photo
     const others = !!p && p.user_id !== userId && !isAdmin;
     f.author_name.disabled = others;
@@ -457,7 +516,8 @@
     const hasPhoto = file || editing?.image_path;
     err.textContent = "";
     if (!f.author_name.value.trim()) return err.textContent = "Please write your name.";
-    if (!hasPhoto && !f.body.value.trim()) return err.textContent = "Please write something or choose a file.";
+    if (section === "programme") { if (!hasPhoto && !f.title.value.trim()) return err.textContent = "Please write the programme item."; }
+    else if (!hasPhoto && !f.body.value.trim()) return err.textContent = "Please write something or choose a file.";
     if (section === "gallery" && !hasPhoto) return err.textContent = "Please choose a photo or file.";
     $("saveBtn").disabled = true;
     let uploaded = null;
@@ -479,6 +539,10 @@
         title: f.title.value.trim() || null,
         body: f.body.value.trim() || null
       };
+      if (section === "programme") {
+        row.prog_time = f.prog_time.value.trim() || null;
+        if (!editing) row.sort_order = (progPosts.reduce((m, p) => Math.max(m, p.sort_order || 0), 0)) + 10;
+      }
       if (file) {
         const { blob, ext, type } = await prepare(file);
         // Files live in the post owner's folder, even when the admin edits
@@ -629,9 +693,11 @@
       });
       return out;
     };
+    const anyTime = progPosts.some(p => p.prog_time), off = anyTime ? 170 : 0;
     const items = progPosts.map((p, i) => ({
-      head: wrap(probe, (i + 1) + ".  " + (p.title || "Item"), "700 27px Georgia, serif", textW),
-      body: p.body ? wrap(probe, p.body, "22px Arial, sans-serif", textW - 30) : []
+      time: p.prog_time || "",
+      head: wrap(probe, (i + 1) + ".  " + (p.title || "Item"), "700 27px Georgia, serif", textW - off),
+      body: p.body ? wrap(probe, p.body, "22px Arial, sans-serif", textW - off - 30) : []
     }));
     let H = 330;
     items.forEach(it => { H += it.head.length * 36 + it.body.length * LH + 40; });
@@ -643,14 +709,15 @@
     x.textAlign = "center"; x.fillStyle = "#7a5c12"; x.font = "italic 26px Georgia, serif"; x.fillText("In Loving Memory of", W / 2, 80);
     x.fillStyle = "#0e0e12"; x.font = "700 44px Georgia, serif"; x.fillText("Mikael & Magdalena Oyugi", W / 2, 140);
     x.font = "700 26px Arial, sans-serif"; x.fillStyle = "#7a5c12"; x.fillText("ORDER OF SERVICE", W / 2, 195);
-    x.font = "21px Arial, sans-serif"; x.fillStyle = "#444"; x.fillText("27 December 2026  ·  At the church, Marindi, Awendo", W / 2, 232);
+    x.font = "21px Arial, sans-serif"; x.fillStyle = "#444"; x.fillText("Sunday, 27 December 2026  ·  At the church, Marindi, Awendo", W / 2, 232);
     x.fillStyle = "#c9a24b"; x.fillRect(M, 260, textW, 3);
     x.textAlign = "left"; let y = 315;
     items.forEach(it => {
+      if (it.time) { x.fillStyle = "#7a5c12"; x.font = "700 24px Arial, sans-serif"; x.fillText(it.time, M, y, off - 14); }
       x.fillStyle = "#0e0e12"; x.font = "700 27px Georgia, serif";
-      it.head.forEach(l => { x.fillText(l, M, y); y += 36; });
+      it.head.forEach(l => { x.fillText(l, M + off, y); y += 36; });
       x.fillStyle = "#333"; x.font = "22px Arial, sans-serif";
-      it.body.forEach(l => { x.fillText(l, M + 30, y); y += LH; });
+      it.body.forEach(l => { x.fillText(l, M + off + 30, y); y += LH; });
       y += 40;
     });
     x.textAlign = "center"; x.fillStyle = "#888"; x.font = "italic 17px Georgia, serif";
