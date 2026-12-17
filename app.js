@@ -643,7 +643,7 @@
     x.textAlign = "center"; x.fillStyle = "#7a5c12"; x.font = "italic 26px Georgia, serif"; x.fillText("In Loving Memory of", W / 2, 80);
     x.fillStyle = "#0e0e12"; x.font = "700 44px Georgia, serif"; x.fillText("Mikael & Magdalena Oyugi", W / 2, 140);
     x.font = "700 26px Arial, sans-serif"; x.fillStyle = "#7a5c12"; x.fillText("ORDER OF SERVICE", W / 2, 195);
-    x.font = "21px Arial, sans-serif"; x.fillStyle = "#444"; x.fillText("27 December 2026  ·  At the church, Awendo", W / 2, 232);
+    x.font = "21px Arial, sans-serif"; x.fillStyle = "#444"; x.fillText("27 December 2026  ·  At the church, Marindi, Awendo", W / 2, 232);
     x.fillStyle = "#c9a24b"; x.fillRect(M, 260, textW, 3);
     x.textAlign = "left"; let y = 315;
     items.forEach(it => {
@@ -708,7 +708,7 @@
     x.fillStyle = "#c9a24b"; x.font = '84px "Great Vibes", cursive'; x.fillText("In Loving Memory of", W / 2, 190);
     x.fillStyle = "#fff"; x.font = '700 62px "Playfair Display", Georgia, serif'; x.fillText("Mikael & Magdalena", W / 2, 290); x.fillText("Oyugi", W / 2, 365);
     x.fillStyle = "#ddd"; x.font = "28px Arial, sans-serif"; x.fillText("Family memorial  ·  27 December 2026", W / 2, 430);
-    x.fillText("At the church, Awendo", W / 2, 470);
+    x.fillText("At the church, Marindi, Awendo", W / 2, 470);
     const left = new Date("2026-12-27T00:00:00+03:00").getTime() - Date.now();
     let y = 520;
     if (left > 0) {
