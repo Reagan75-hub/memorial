@@ -300,8 +300,9 @@
           const page = await doc.getPage(n);
           const width = Math.max(box.clientWidth || 320, 280);
           const base = page.getViewport({ scale: 1 });
-          const dpr = Math.min(window.devicePixelRatio || 1, 2);
-          const vp = page.getViewport({ scale: (width / base.width) * dpr });
+          // Draw at high detail (about 2x the screen) so the text stays sharp when the reader zooms in
+          const target = Math.min(Math.max(width * (window.devicePixelRatio || 1) * 2, 1600), 2400);
+          const vp = page.getViewport({ scale: target / base.width });
           const c = document.createElement("canvas");
           c.width = vp.width; c.height = vp.height; c.className = "pdfpage";
           await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
