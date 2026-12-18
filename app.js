@@ -2,7 +2,7 @@
   const $ = id => document.getElementById(id);
   const SECTIONS = {
     home:     { intro: "Stories about their life: where they were born, their work, their faith, what they taught us.", add: "Add a story", title: "Title (optional)", body: "The story" },
-    programme: { intro: "", add: "Add a programme item", title: "Programme item, e.g. Entrance hymn", body: "Details / person responsible (optional)" },
+    programme: { intro: "Order of service for the memorial, Sunday 27 December 2026.", add: "Add a programme item", title: "Programme item, e.g. Entrance hymn", body: "Details / person responsible (optional)" },
     gallery:  { intro: "Family photos, old and new. Please say who is in the photo and the year, if you know.", add: "Add a photo", title: "Year or occasion (optional)", body: "Who is in the photo?" },
     family:   { intro: "Children, grandchildren and great-grandchildren. Add your household.", add: "Add family members", title: "Household, e.g. Family of ...", body: "Names and how they are related" },
     tributes: { intro: "Your messages and memories of Mikael and Magdalena.", add: "Add a tribute", title: "Title (optional)", body: "Your message" }
