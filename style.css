@@ -190,3 +190,5 @@ nav button{flex:1 0 auto;padding-left:8px;padding-right:8px}
 .progtitle .pt3{color:#e8c872;letter-spacing:.2em;font-weight:700;font-size:.95rem}
 .progtitle .pt4{color:#f3ead0;font-size:.82rem;margin-top:6px}
 @media print{body.printing-prog .progtitle{background:#fff!important;border:0!important;border-bottom:2px solid #000!important}body.printing-prog .progtitle *{color:#000!important}}
+.progtable thead th{text-transform:uppercase;letter-spacing:.06em;font-size:.95rem;padding:12px 8px}
+@media(max-width:600px){.progtable thead th{font-size:.8rem;letter-spacing:.03em;padding:10px 6px}}
