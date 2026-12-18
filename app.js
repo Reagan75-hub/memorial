@@ -2,7 +2,7 @@
   const $ = id => document.getElementById(id);
   const SECTIONS = {
     home:     { intro: "Stories about their life: where they were born, their work, their faith, what they taught us.", add: "Add a story", title: "Title (optional)", body: "The story" },
-    programme: { intro: "Order of service, 27 December 2026. Add each item with its time, and use the arrows to put items in order.", add: "Add a programme item", title: "Programme item, e.g. Entrance hymn", body: "Details / person responsible (optional)" },
+    programme: { intro: "", add: "Add a programme item", title: "Programme item, e.g. Entrance hymn", body: "Details / person responsible (optional)" },
     gallery:  { intro: "Family photos, old and new. Please say who is in the photo and the year, if you know.", add: "Add a photo", title: "Year or occasion (optional)", body: "Who is in the photo?" },
     family:   { intro: "Children, grandchildren and great-grandchildren. Add your household.", add: "Add family members", title: "Household, e.g. Family of ...", body: "Names and how they are related" },
     tributes: { intro: "Your messages and memories of Mikael and Magdalena.", add: "Add a tribute", title: "Title (optional)", body: "Your message" }
@@ -77,7 +77,10 @@
       progPosts = [];
       $("list").replaceChildren(...data.map(card));
     }
-    $("progTools").hidden = !progPosts.length || !(isFamily || isAdmin || isTreasurer);
+    // Everyone can save the programme picture; Print and Share on WhatsApp are for the family
+    const kin = isFamily || isAdmin || isTreasurer;
+    $("progTools").hidden = !progPosts.length;
+    [...$("progTools").children].forEach((b, i) => { b.hidden = i !== 1 && !kin; });
   }
 
   // A proper in-page question box (instead of the browser pop-up): it stays open until OK or Cancel
@@ -357,7 +360,7 @@
     }
     if (p.title) a.append(el("h3", p.title));
     if (p.body) a.append(el("p", p.body));
-    a.append(el("div", `Added by ${p.author_name} · ${p.language} · ${new Date(p.created_at).toLocaleDateString("en-GB")}`, "meta"));
+    if (!(section === "programme" && !(isFamily || isAdmin))) a.append(el("div", `Added by ${p.author_name} · ${p.language} · ${new Date(p.created_at).toLocaleDateString("en-GB")}`, "meta"));
     // Anyone in the family can correct a post; only its owner (or admin) can delete it
     const row = el("div", "", "row");
     const edit = el("button", "Edit");
@@ -388,17 +391,19 @@
   function progTable(items) {
     const canEdit = isFamily || isAdmin;
     const wrap = el("div", "", "tablewrap"), t = el("table", "", "progtable");
+    const title = el("div", "", "progtitle");
+    title.append(el("div", "In Loving Memory of", "pt1"), el("div", "Mikael & Magdalena Oyugi", "pt2"), el("div", "ORDER OF SERVICE", "pt3"), el("div", "Sunday, 27 December 2026 \u00b7 At the church, Marindi, Awendo", "pt4"));
     const head = el("tr");
-    ["No.", "Time", "Programme item"].concat(canEdit ? [""] : []).forEach(h => head.append(el("th", h)));
+    ["No.", "Time", "Programme item", "Details / person responsible"].concat(canEdit ? [""] : []).forEach(h => head.append(el("th", h)));
     const thead = el("thead"); thead.append(head);
     const body = el("tbody");
     items.forEach((p, i) => {
       const tr = el("tr");
-      const info = el("td");
+      const info = el("td"), det = el("td");
       info.append(el("div", p.title || "", "pitem"));
-      if (p.body) info.append(el("div", p.body, "pdet"));
-      info.append(el("div", `Added by ${p.author_name}`, "pmeta"));
-      tr.append(el("td", String(i + 1), "no"), el("td", p.prog_time || "", "ptime"), info);
+      if (canEdit) info.append(el("div", `Added by ${p.author_name}`, "pmeta"));
+      if (p.body) det.append(el("div", p.body, "pdet"));
+      tr.append(el("td", String(i + 1), "no"), el("td", p.prog_time || "", "ptime"), info, det);
       if (canEdit) {
         const td = el("td", "", "acts");
         const up = el("button", "↑", "mv"), down = el("button", "↓", "mv");
@@ -413,7 +418,9 @@
       body.append(tr);
     });
     t.append(thead, body); wrap.append(t);
-    return wrap;
+    const box = el("div"); box.append(title, wrap);
+    if (canEdit) { const more = el("button", "+ Add next item", "primary addnext"); more.onclick = () => openEditor(null); box.append(more); }
+    return box;
   }
 
   async function remove(p) {
@@ -682,26 +689,27 @@
 
   // Printable / shareable Programme (Order of Service)
   const drawProgramme = () => {
-    const W = 1000, S = 2, M = 70, textW = W - 2 * M, LH = 34;
+    // Same layout as the printed PDF: title block, then a table with a header row
+    const W = 1000, S = 2, M = 50, tw = W - 2 * M, PAD = 14, LH = 30;
+    const cols = [70, 170, 330, 330];                    // No., Time, Programme item, Details
+    const xs = cols.reduce((arr, w, i) => (arr.push(i ? arr[i - 1] + cols[i - 1] : M), arr), []);
     const probe = document.createElement("canvas").getContext("2d");
-    const wrap = (ctx, text, font, width) => {
-      ctx.font = font; const out = [];
+    const wrap = (text, font, width) => {
+      probe.font = font; const out = [];
       String(text).split("\n").forEach(par => {
         let line = "";
-        par.split(" ").forEach(w => { const t = line ? line + " " + w : w; if (ctx.measureText(t).width > width && line) { out.push(line); line = w; } else line = t; });
+        par.split(" ").forEach(w => { const t = line ? line + " " + w : w; if (probe.measureText(t).width > width && line) { out.push(line); line = w; } else line = t; });
         out.push(line);
       });
       return out;
     };
-    const anyTime = progPosts.some(p => p.prog_time), off = anyTime ? 170 : 0;
-    const items = progPosts.map((p, i) => ({
-      time: p.prog_time || "",
-      head: wrap(probe, (i + 1) + ".  " + (p.title || "Item"), "700 27px Georgia, serif", textW - off),
-      body: p.body ? wrap(probe, p.body, "22px Arial, sans-serif", textW - off - 30) : []
-    }));
-    let H = 330;
-    items.forEach(it => { H += it.head.length * 36 + it.body.length * LH + 40; });
-    H += 70;
+    const F_ITEM = "700 24px Georgia, serif", F_DET = "21px Arial, sans-serif";
+    const rows = progPosts.map((p, i) => {
+      const item = wrap(p.title || "Item", F_ITEM, cols[2] - 2 * PAD), det = p.body ? wrap(p.body, F_DET, cols[3] - 2 * PAD) : [];
+      return { n: String(i + 1), time: p.prog_time || "", item, det, h: Math.max(item.length, det.length, 1) * LH + 2 * PAD };
+    });
+    const HEADH = 56;
+    const H = 300 + HEADH + rows.reduce((t, r) => t + r.h, 0) + 110;
     const c = document.createElement("canvas"); c.width = W * S; c.height = H * S;
     const x = c.getContext("2d"); x.scale(S, S); x.textBaseline = "alphabetic";
     x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
@@ -710,18 +718,29 @@
     x.fillStyle = "#0e0e12"; x.font = "700 44px Georgia, serif"; x.fillText("Mikael & Magdalena Oyugi", W / 2, 140);
     x.font = "700 26px Arial, sans-serif"; x.fillStyle = "#7a5c12"; x.fillText("ORDER OF SERVICE", W / 2, 195);
     x.font = "21px Arial, sans-serif"; x.fillStyle = "#444"; x.fillText("Sunday, 27 December 2026  ·  At the church, Marindi, Awendo", W / 2, 232);
-    x.fillStyle = "#c9a24b"; x.fillRect(M, 260, textW, 3);
-    x.textAlign = "left"; let y = 315;
-    items.forEach(it => {
-      if (it.time) { x.fillStyle = "#7a5c12"; x.font = "700 24px Arial, sans-serif"; x.fillText(it.time, M, y, off - 14); }
-      x.fillStyle = "#0e0e12"; x.font = "700 27px Georgia, serif";
-      it.head.forEach(l => { x.fillText(l, M + off, y); y += 36; });
-      x.fillStyle = "#333"; x.font = "22px Arial, sans-serif";
-      it.body.forEach(l => { x.fillText(l, M + off + 30, y); y += LH; });
-      y += 40;
+    let y = 270;
+    // header row
+    x.fillStyle = "#0e0e12"; x.fillRect(M, y, tw, HEADH);
+    x.textAlign = "left"; x.fillStyle = "#e8c872"; x.font = "700 18px Arial, sans-serif";
+    ["NO.", "TIME", "PROGRAMME ITEM", "DETAILS / PERSON RESPONSIBLE"].forEach((h, i) => x.fillText(h, xs[i] + PAD, y + 35, cols[i] - 2 * PAD));
+    y += HEADH;
+    const top = y;
+    rows.forEach((r, i) => {
+      if (i % 2) { x.fillStyle = "#faf5e6"; x.fillRect(M, y, tw, r.h); }
+      x.fillStyle = "#7a5c12"; x.font = "700 22px Arial, sans-serif"; x.fillText(r.n, xs[0] + PAD, y + PAD + 22);
+      x.font = "700 20px Arial, sans-serif"; x.fillText(r.time, xs[1] + PAD, y + PAD + 22, cols[1] - 2 * PAD);
+      x.fillStyle = "#0e0e12"; x.font = F_ITEM; r.item.forEach((l, k) => x.fillText(l, xs[2] + PAD, y + PAD + 22 + k * LH));
+      x.fillStyle = "#333"; x.font = F_DET; r.det.forEach((l, k) => x.fillText(l, xs[3] + PAD, y + PAD + 22 + k * LH));
+      y += r.h;
     });
+    // grid lines in gold
+    x.strokeStyle = "#c9a24b"; x.lineWidth = 1.5;
+    x.strokeRect(M, 270, tw, y - 270);
+    xs.slice(1).forEach(px => { x.beginPath(); x.moveTo(px, 270); x.lineTo(px, y); x.stroke(); });
+    let yy = top; rows.forEach(r => { x.beginPath(); x.moveTo(M, yy); x.lineTo(M + tw, yy); x.stroke(); yy += r.h; });
     x.textAlign = "center"; x.fillStyle = "#888"; x.font = "italic 17px Georgia, serif";
-    x.fillText("\"The memory of the just is blessed.\"  Proverbs 10:7", W / 2, H - 28);
+    x.fillText("\"The memory of the just is blessed.\"  Proverbs 10:7", W / 2, H - 52);
+    x.fillStyle = "#7a5c12"; x.font = "15px Arial, sans-serif"; x.fillText("memorial.reagom.top", W / 2, H - 28);
     return c;
   };
   const progBlob = () => new Promise(r => drawProgramme().toBlob(r, "image/png"));
